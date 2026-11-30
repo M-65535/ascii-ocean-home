@@ -9,7 +9,7 @@
 ![version](https://img.shields.io/badge/version-0.4.232-2f63d0?style=flat-square)
 ![platform](https://img.shields.io/badge/platform-Edge%20%7C%20Chromium-1d1c1a?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![status](https://img.shields.io/badge/status-pre--release-b0872a?style=flat-square)
+![status](https://img.shields.io/badge/status-published-2f63d0?style=flat-square)
 
 **简体中文** ｜ [English](README.en.md)
 
@@ -66,11 +66,11 @@ npm run build:extension
 
 ### 直接下载
 
-协作者可以从 [Releases](https://github.com/M-65535/ascii-ocean-home/releases) 下载打包好的 zip。解压后在扩展页选「加载解压缩的扩展」，指向解压出来的目录。
+从 [Releases](https://github.com/M-65535/ascii-ocean-home/releases) 下载打包好的 zip。解压后在扩展页选「加载解压缩的扩展」，指向解压出来的目录。
 
 ### 商店安装
 
-上架后这里会替换成商店链接。
+已在 Microsoft Edge 加载项商店上架，搜索 **ASCII Ocean Home** 即可。刚上架时商店的搜索索引要过一阵才收录，搜不到的话从 Releases 侧载，或者用商店里的直链。
 
 ## 界面
 

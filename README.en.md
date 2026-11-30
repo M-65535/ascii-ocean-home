@@ -9,7 +9,7 @@ Multi-engine search, quick links, local history, image search, AI search with yo
 ![version](https://img.shields.io/badge/version-0.4.232-2f63d0?style=flat-square)
 ![platform](https://img.shields.io/badge/platform-Edge%20%7C%20Chromium-1d1c1a?style=flat-square)
 ![license](https://img.shields.io/badge/license-MIT-blue?style=flat-square)
-![status](https://img.shields.io/badge/status-pre--release-b0872a?style=flat-square)
+![status](https://img.shields.io/badge/status-published-2f63d0?style=flat-square)
 
 [简体中文](README.md) ｜ **English**
 
@@ -66,11 +66,11 @@ Open `edge://extensions` (`chrome://extensions` on Chrome or Brave), enable **De
 
 ### Download instead
 
-Collaborators can get the packaged zip from [Releases](https://github.com/M-65535/ascii-ocean-home/releases). Unzip it and load that folder with **Load unpacked**, as above.
+Get the packaged zip from [Releases](https://github.com/M-65535/ascii-ocean-home/releases). Unzip it and load that folder with **Load unpacked**, as above.
 
 ### Store install
 
-The store link will go here once listed.
+It is live on the Microsoft Edge Add-ons store; search for **ASCII Ocean Home**. A freshly published listing takes a while to enter the store's search index, so if it does not turn up yet, sideload it from Releases or use the store's direct link.
 
 ## Screens
 

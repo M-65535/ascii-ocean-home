@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>明暗开关 · 长方形 河豚 ⇄ 魔鬼鱼</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #f2f6fb;
+    --ink: #1d1c1a;
+    --muted: rgba(29, 28, 26, 0.6);
+    --hair: rgba(29, 28, 26, 0.1);
+    --glass-rgb: 226 237 250;
+    --glass-deep-rgb: 196 217 243;
+    --button-a: 0.18;
+    --rim-line: rgba(185, 212, 245, 0.8);
+    --shadow: rgba(30, 35, 45, 0.1);
+    --glow: 122, 158, 255;
+    --sel: #2f63d0;
+    --switch-sun: #2f63d0;
+    --spec: rgba(225, 240, 255, 0.95);
+  }
+  html.dark {
+    color-scheme: dark;
+    --paper: #000;
+    --ink: #e8e3da;
+    --muted: rgba(232, 227, 218, 0.6);
+    --hair: rgba(232, 227, 218, 0.12);
+    --glass-rgb: 36 40 46;
+    --glass-deep-rgb: 22 26 32;
+    --button-a: 0.18;
+    --rim-line: rgba(170, 200, 240, 0.28);
+    --shadow: rgba(0, 0, 0, 0.55);
+    --glow: 122, 158, 255;
+    --sel: #a8c4ff;
+    --switch-sun: #a8c4ff;
+    --spec: rgba(200, 220, 245, 0.5);
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 30px 34px 60px; color: var(--ink);
+    font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+    /* 玻璃按钮要有东西可滤，纯白底看不出质感 */
+    background:
+      radial-gradient(1200px 600px at 15% -10%, color-mix(in srgb, var(--sel) 10%, transparent), transparent 60%),
+      radial-gradient(900px 500px at 95% 110%, color-mix(in srgb, var(--glow) 22%, transparent), transparent 55%),
+      var(--paper);
+    background-attachment: fixed;
+  }
+  h1 { font-size: 19px; margin: 0 0 6px; }
+  h2 { font-size: 13px; margin: 26px 0 10px; }
+  .sub { color: var(--muted); margin: 0 0 6px; }
+  .row { display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }
+  .cell { padding: 16px 18px; border: 1px solid var(--hair); border-radius: 14px;
+          background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .cell .name { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+  .pair { display: flex; gap: 18px; align-items: center; }
+  .sample { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+  .sample span { font-size: 11px; color: var(--muted); }
+  .stage { display: flex; align-items: center; gap: 24px; }
+  .zoom { display: grid; place-items: center; width: 176px; height: 90px; }
+  .zoom > .mode-switch { transform: scale(1.8); }
+  .zoom.sq { width: 70px; height: 70px; }
+
+  /* ── 与线上同一套玻璃按键：填色、描边、投影、背滤、hover / active ── */
+  .mode-switch { position: relative !important; right: auto !important; bottom: auto !important; }
+  .mode-switch-btn {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--rim-line);
+    background:
+      linear-gradient(
+        180deg,
+        rgb(var(--glass-rgb) / var(--button-a)),
+        rgb(var(--glass-deep-rgb) / calc(var(--button-a) * 0.4))
+      );
+    color: var(--muted);
+    box-shadow:
+      0 0 0 1px rgba(var(--glow), 0.12),
+      0 0 30px rgba(var(--glow), 0.24),
+      0 12px 30px rgba(30, 35, 45, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 0 14px rgba(200, 225, 255, 0.08);
+    -webkit-backdrop-filter:
+      blur(calc(var(--button-a) * 163.64px))
+      saturate(calc(1 + var(--button-a) * 2.273))
+      brightness(calc(1 + var(--button-a) * 0.545))
+      contrast(calc(1 - var(--button-a) * 0.227));
+    backdrop-filter:
+      blur(calc(var(--button-a) * 163.64px))
+      saturate(calc(1 + var(--button-a) * 2.273))
+      brightness(calc(1 + var(--button-a) * 0.545))
+      contrast(calc(1 - var(--button-a) * 0.227));
+    pointer-events: auto;
+    cursor: pointer;
+    transition: color 160ms ease, background 160ms ease, transform 160ms ease;
+  }
+  .mode-switch-btn:hover {
+    color: var(--ink);
+    background:
+      linear-gradient(
+        180deg,
+        rgb(var(--glass-rgb) / min(1, calc(var(--button-a) + 0.16))),
+        rgb(var(--glass-deep-rgb) / min(1, calc(var(--button-a) * 0.6 + 0.06)))
+      );
+    transform: translateY(-1px);
+  }
+  .mode-switch-btn:active { transform: translateY(1px) scale(0.92); transition-duration: 70ms; }
+  .mode-switch-canvas { position: absolute; inset: -1px; }
+  .mode-switch-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+  /* 玻璃是半透明的，背后是什么颜色就滤出什么颜色。对比区两只样本各自
+     钉死底色：不管页面是明是暗，白天样本始终浅底、夜里样本始终深底。 */
+  .sample.day,
+  .sample.night {
+    padding: 10px 12px 8px;
+    border-radius: 16px;
+  }
+  .sample.day {
+    --ink: #1d1c1a;
+    --muted: rgba(29, 28, 26, 0.6);
+    --glass-rgb: 226 237 250;
+    --glass-deep-rgb: 196 217 243;
+    --rim-line: rgba(185, 212, 245, 0.8);
+    --glow: 122, 158, 255;
+    --sel: #2f63d0;
+    --switch-sun: #2f63d0;
+    background: #eef3fa;
+  }
+  .sample.night {
+    --ink: #e8e3da;
+    --muted: rgba(232, 227, 218, 0.6);
+    --glass-rgb: 36 40 46;
+    --glass-deep-rgb: 22 26 32;
+    --rim-line: rgba(170, 200, 240, 0.28);
+    --glow: 122, 158, 255;
+    --sel: #a8c4ff;
+    --switch-sun: #a8c4ff;
+    background: #0b0d10;
+  }
+  html.dark .mode-switch-btn {
+    box-shadow:
+      0 0 0 1px rgba(var(--glow), 0.14),
+      0 0 30px rgba(var(--glow), 0.2),
+      0 12px 30px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 0 14px rgba(200, 225, 255, 0.06);
+  }
+  .pair .sample.day .mode-switch-btn {
+    box-shadow:
+      0 0 0 1px rgba(var(--glow), 0.12),
+      0 0 30px rgba(var(--glow), 0.24),
+      0 12px 30px rgba(30, 35, 45, 0.12),
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      inset 0 0 14px rgba(200, 225, 255, 0.08);
+  }
+  .pair .sample.night .mode-switch-btn {
+    box-shadow:
+      0 0 0 1px rgba(var(--glow), 0.14),
+      0 0 30px rgba(var(--glow), 0.2),
+      0 12px 30px rgba(0, 0, 0, 0.45),
+      inset 0 1px 0 rgba(255, 255, 255, 0.14),
+      inset 0 0 14px rgba(200, 225, 255, 0.06);
+  }
+
+  .foot { margin-top: 26px; font-size: 12px; color: var(--muted); }
+  #page-theme {
+    margin-top: 14px; padding: 7px 14px; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--hair); background: color-mix(in srgb, var(--ink) 6%, transparent);
+    color: var(--ink); font: inherit;
+  }
+</style>
+</head>
+<body>
+  <h1>长方形 · 河豚 ⇄ 魔鬼鱼</h1>
+  <p class="sub">按钮外观与流光都用线上同一套代码（玻璃填色 / 描边 / 投影 / 背滤 / 沿边光），只是换了宽高和题材。点任意按钮可单独切换。</p>
+
+  <h2>原版对照 · 36×36 日 ⇄ 月</h2>
+  <div class="row">
+    <div class="cell">
+      <div class="stage"><div id="ref" class="mode-switch"></div><div class="zoom sq"><div id="ref2" class="mode-switch"></div></div></div>
+    </div>
+  </div>
+
+  <h2>尺寸对比 · 放大后的三档</h2>
+  <div class="row" id="sizes"></div>
+
+  <p class="foot">鱼按定稿的 260×140 等比缩进按钮；点距与点径同比例放大，按钮变大不会把鱼画稀。</p>
+  <button id="page-theme" type="button">切换页面明暗</button>
+  <script type="module" src="./rect.ts"></script>
+</body>
+</html>

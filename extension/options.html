@@ -1,0 +1,1936 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ASCII Ocean Home · 设置</title>
+    <link rel="stylesheet" href="./fonts/fonts.css" />
+    <style>
+      :root {
+        --font-sans: "ASCII Sans", "ASCII Sans Fallback", "HarmonyOS Sans SC", "Noto Sans SC", system-ui, "Microsoft YaHei", sans-serif;
+        --font-serif: "ASCII Serif", "ASCII Serif Fallback", "Noto Serif SC", Georgia, serif;
+        color-scheme: light dark;
+        --paper: #ffffff;
+        --ink: #24221f;
+        --muted: #6f6a62;
+        --line: rgba(36, 34, 31, 0.12);
+        --glass-rgb: 226 237 250;
+        --glass-deep-rgb: 196 217 243;
+        --accent: #2f63d0;
+        --track: rgba(80, 96, 120, 0.18);
+        --sheet-a: 0.2;
+        --cell: 8px;
+        --glow: 122, 158, 255;
+      }
+            body, button, input, select, textarea { font-family: var(--font-serif); }
+
+      :root.dark {
+          --paper: #000;
+          --ink: #e6e1d8;
+          --muted: #8a857c;
+          --line: rgba(230, 225, 216, 0.14);
+          --glass-rgb: 36 40 46;
+          --glass-deep-rgb: 22 26 32;
+          --accent: #78a6ff;
+          --track: rgba(150, 170, 200, 0.22);
+          --sheet-a: 0.07;
+          --cell: 8px;
+          --glow: 122, 158, 255;}
+
+      /* ── 色系：跟着新标签页一起换，强调色就是当前色系 ─────────────────
+         每族都带 --glow（边缘光）——只换强调色的话，卡片外面那层光照
+         还是蓝的，和选中色对不上。 */
+      :root[data-palette="teal"] {
+        --glass-rgb: 220 244 242; --glass-deep-rgb: 186 226 224; --accent: #147f7a;
+        --glow: 110, 214, 208;
+      }
+      :root[data-palette="violet"] {
+        --glass-rgb: 236 232 252; --glass-deep-rgb: 212 202 242; --accent: #6a45c9;
+        --glow: 168, 140, 255;
+      }
+      :root[data-palette="amber"] {
+        --glass-rgb: 250 240 226; --glass-deep-rgb: 243 224 195; --accent: #a86a17;
+        --glow: 240, 186, 120;
+      }
+      :root[data-palette="green"] {
+        --glass-rgb: 226 246 232; --glass-deep-rgb: 198 232 208; --accent: #2c7a45;
+        --glow: 132, 212, 150;
+      }
+      :root[data-palette="rose"] {
+        --glass-rgb: 252 228 236; --glass-deep-rgb: 244 202 216; --accent: #b03a63;
+        --glow: 246, 150, 180;
+      }
+      /* 暗色必须是 :root.dark[data-palette=…]（同一个元素上两个条件）。
+         原来的 :root.dark :root[data-palette=…] 是后代选择器，而 :root 不可能
+         是 :root 的子孙，所以这五条从来没生效过：暗色下切色系，强调色不变。 */
+      :root.dark[data-palette="teal"] {
+        --glass-rgb: 30 46 46; --glass-deep-rgb: 18 30 30; --accent: #8fe4dd;
+        --glow: 110, 214, 208;
+      }
+      :root.dark[data-palette="violet"] {
+        --glass-rgb: 40 34 56; --glass-deep-rgb: 26 20 38; --accent: #c3b1ff;
+        --glow: 168, 140, 255;
+      }
+      :root.dark[data-palette="amber"] {
+        --glass-rgb: 48 40 30; --glass-deep-rgb: 32 26 18; --accent: #f2c079;
+        --glow: 240, 186, 120;
+      }
+      :root.dark[data-palette="green"] {
+        --glass-rgb: 30 44 34; --glass-deep-rgb: 18 30 22; --accent: #93e0a8;
+        --glow: 132, 212, 150;
+      }
+      :root.dark[data-palette="rose"] {
+        --glass-rgb: 48 32 40; --glass-deep-rgb: 32 20 26; --accent: #ffa9c4;
+        --glow: 246, 150, 180;
+      }
+
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--paper); color: var(--ink); }
+      /* The index jumps with the browser's default instant scroll; follow the
+         links smoothly instead. */
+      html { scroll-behavior: smooth; overflow-anchor: none; }
+      @media (prefers-reduced-motion: reduce) {
+        html { scroll-behavior: auto; }
+      }
+      body {
+        /* 设置页统一成衬线腔调：拉丁走 ASCII Serif（本机字体优先，否则 Source Serif 4），
+           汉字走思源宋体。和引擎菜单同一个声音。 */
+        font-family: var(--font-serif);
+        font-size: 14px;
+        line-height: 1.6;
+        min-height: 100vh;
+      }
+
+      /* ── 两侧的鲨鱼：只盖住卡片之外的留白，不铺满视口 ─────────────────
+         卡片已不做 backdrop-filter；画布仍按留白收窄，避免整屏重绘。
+         宽度由脚本按留白计算。 */
+      .side-sharks {
+        position: fixed; top: 0; height: 100vh; z-index: 0;
+        pointer-events: none;
+        display: none;
+        transition: filter 220ms ease;
+        /* 引擎给的是正常海面里的墨色；放在设置页当装饰要退后半步 */
+        opacity: 0.5;
+      }
+      /* 点击鲨鱼后用来画二维码 / 变形动画的叠层 */
+      .side-qr {
+        position: fixed; top: 0; height: 100vh; z-index: 0;
+        pointer-events: none;
+        display: none;
+        transition: opacity 600ms ease, filter 220ms ease;
+        /* 和鲨鱼画布同一透明度：接管那一帧颜色不会突然变深 */
+        opacity: 0.5;
+        transition: opacity 600ms ease;
+      }
+      :root.dark .side-qr { opacity: 0.3; }
+      /* 成型后必须是实心：暗色那条选择器权重更高（0,3,0 vs 0,2,0），
+         所以这里也要带上 :root.dark，否则暗色主题的二维码一直停在 30%。 */
+      .side-qr.is-solid,
+      :root.dark .side-qr.is-solid { opacity: 1; }
+      /* 悬停提示：边缘光（不出现原生 tooltip）。画布本身半透明，光晕给足一点。 */
+      /* 只在鲨鱼上给边缘光；二维码是整块不透明白底，加了光会变成一圈「框」 */
+      .side-sharks:hover {
+        filter: drop-shadow(0 0 12px rgba(var(--glow), 0.7));
+      }
+      .side-qr.is-left { left: 0; }
+      .side-qr.is-right { right: 0; }
+      .side-qr.is-on { pointer-events: auto; cursor: pointer; }
+      @media (max-width: 1099px) { .side-qr { display: none !important; } }
+      .side-sharks { cursor: pointer; }
+      .side-sharks.is-left { left: 0; }
+      .side-sharks.is-right { right: 0; }
+      /* 暗色下引擎的墨是浅色，同样的不透明度会比正文还亮，再压一档 */
+      :root.dark .side-sharks { opacity: 0.3; }
+      /* 卡片那一层是 0.2 磨砂：鱼游到卡片背后会透出一点影子，正是想要的 */
+      @media (max-width: 1099px) {
+        .side-sharks { display: none !important; }
+      }
+
+      /* ── background: two slow light fields + grain ──────────────────────── */
+      .backdrop { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; display: none; }
+      .backdrop i { position: absolute; display: block; border-radius: 50%; filter: blur(64px); will-change: transform; }
+      .backdrop .cool {
+        width: 620px; height: 480px; left: -180px; top: -200px;
+        background: radial-gradient(circle, rgba(150, 185, 240, 0.62), transparent 68%);
+        animation: drift-cool 36s ease-in-out infinite alternate;
+      }
+      .backdrop .warm {
+        width: 680px; height: 520px; right: -220px; bottom: -240px;
+        background: radial-gradient(circle, rgba(236, 222, 196, 0.66), transparent 66%);
+        animation: drift-warm 44s ease-in-out infinite alternate;
+      }
+      .backdrop .grain {
+        position: absolute; inset: 0; border-radius: 0; filter: none; will-change: auto;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.05'/%3E%3C/svg%3E");
+      }
+      @keyframes drift-cool { from { transform: translate3d(0,0,0) scale(1); } to { transform: translate3d(90px,60px,0) scale(1.06); } }
+      @keyframes drift-warm { from { transform: translate3d(0,0,0) scale(1.02); } to { transform: translate3d(-80px,-50px,0) scale(1); } }
+      @media (prefers-reduced-motion: reduce) { .backdrop i { animation: none; } }
+
+      /* ── the sheet ─────────────────────────────────────────────────────── */
+      main {
+        position: relative; z-index: 1; max-width: 1180px;
+        margin: 40px auto 56px; padding: 40px 44px 56px;
+        border: 1px solid rgba(255, 255, 255, 0.72); border-radius: 24px;
+        /* 半透明底，不再做背景模糊：整张卡片铺 backdrop-filter 时，
+           两侧鲨鱼每帧都会让整块重算，1080p 下会掉到 ~50fps。 */
+        background: linear-gradient(
+          180deg,
+          rgba(255, 255, 255, var(--sheet-a)),
+          rgba(255, 255, 255, calc(var(--sheet-a) * 0.65))
+        );
+        box-shadow:
+          /* 边缘光收一档：贴边细光保留，去掉 80px 大范围外晕 */
+          0 0 0 1px rgba(var(--glow), 0.28),
+          0 0 18px rgba(var(--glow), 0.14),
+          0 24px 60px rgba(30, 45, 70, 0.16),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        /* A sticky index on the left, the form on the right. The rows keep the
+           full width they need for the rail's printed scale. */
+        display: grid; grid-template-columns: 176px minmax(0, 1fr); column-gap: 48px;
+      }
+            :root.dark main {
+          border-color: rgba(255, 255, 255, 0.1);
+          background: linear-gradient(180deg, rgba(255,255,255,0.065), rgba(255,255,255,0.028));
+          box-shadow:
+            0 0 0 1px rgba(var(--glow), 0.10),
+            0 28px 64px rgba(0, 0, 0, 0.55),
+            inset 0 1px 0 rgba(255, 255, 255, 0.09);}
+
+
+      header {
+        grid-column: 1 / -1;
+        position: relative;
+        display: flex; align-items: center; justify-content: flex-start; gap: 18px;
+        padding-bottom: 18px; margin-bottom: 26px;
+        border-bottom: 1px solid var(--line);
+      }
+      .brand { min-width: 0; }
+      /* 右上角的图标：内联 SVG（无底色，跟随墨色），所以暗色主题下也不会消失 */
+      .brand-mark {
+        flex: none;
+        width: 58px; height: 58px;
+        color: var(--accent);
+        opacity: 0.9;
+      }
+      @media (max-width: 720px) {
+        .brand-mark { width: 44px; height: 44px; }
+      }
+      h1 {
+        font-family: var(--font-serif);
+        font-size: 19px; letter-spacing: 0.14em; text-transform: uppercase; margin: 0 0 6px; font-weight: 600;
+      }
+      header p { color: var(--muted); margin: 0; }
+
+      /* ── section index ─────────────────────────────────────────────────── */
+      .toc {
+        position: sticky; top: 32px; align-self: start;
+        display: flex; flex-direction: column; gap: 2px;
+        padding-top: 2px;
+        font-size: 12.5px; letter-spacing: 0.08em;
+      }
+      .toc span {
+        color: var(--muted); font-size: 11px; letter-spacing: 0.16em;
+        text-transform: uppercase; margin-bottom: 8px; opacity: 0.75;
+      }
+      .toc a {
+        color: var(--muted); text-decoration: none;
+        padding: 7px 10px; margin-left: -10px; border-radius: 9px;
+        transition: color 140ms ease, background 140ms ease;
+      }
+      .toc a:hover { color: var(--ink); }
+      /* 跟随鼠标的玻璃药丸：完全照搬新标签页引擎菜单那颗选择镜片——
+         同样的尺寸（比行高出一圈、左右各探出 6px）、同样的材质、同样的
+         折射。文字压在玻璃**下面**，被透镜折弯，而不是抬起来放大。 */
+      .toc-lens {
+        position: absolute; left: -6px; right: -6px; top: 0; height: 0;
+        border-radius: 15px; pointer-events: none; opacity: 0;
+        transition: opacity 120ms ease;
+        /* 压在菜单文字之上（z-index 2）：这样 backdrop 里才有字形可以弯折。
+           放在文字底下时背后只有一片平缓渐变，透镜看起来就是个糊掉的方块。 */
+        z-index: 2;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        background:
+          radial-gradient(120% 180% at 0% 50%, rgba(255, 255, 255, 0.38), transparent 34%),
+          radial-gradient(120% 180% at 100% 50%, rgba(255, 255, 255, 0.38), transparent 34%),
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.2),
+            rgba(255, 255, 255, 0.03) 46%,
+            rgba(255, 255, 255, 0.08)
+          ),
+          rgb(var(--glass-rgb) / 0.06);
+        box-shadow:
+          0 14px 34px rgba(30, 35, 45, 0.22),
+          0 3px 8px rgba(30, 35, 45, 0.12),
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          inset 0 -1px 1px rgba(255, 255, 255, 0.35),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+          inset 0 0 10px rgba(var(--glow), 0.16),
+          inset 0 0 16px rgba(255, 255, 255, 0.1);
+        -webkit-backdrop-filter: var(--toc-lens, blur(0px));
+        backdrop-filter: var(--toc-lens, blur(0px));
+      }
+      .toc a { position: relative; z-index: 1; }
+      .toc a { transition: color 140ms ease; }
+      /* 被药丸盖住的那一行：原件藏起来，只留玻璃里被折弯的那一份。
+         不藏的话，透过半透明玻璃能同时看到"清晰的原字"和"折射出来的副本"，
+         中文笔画密，看着就是重影。 */
+      .toc a.is-hot { color: transparent; }
+      /* 药丸里的字形层：整块吃同一张位移图，克隆字放进去才会跟着弯。
+         选择器要压过 .toc span（那是 INDEX 小标题的样式：10px、0.75 透明度，
+         否则克隆出来的字又小又淡）。 */
+      .toc .toc-lens-layer {
+        position: absolute; inset: 0; border-radius: inherit;
+        pointer-events: none; overflow: hidden;
+        opacity: 1; font-size: inherit; letter-spacing: normal; margin: 0;
+      }
+      .toc .toc-lens-label {
+        position: absolute; left: 0; top: 0;
+        font-size: 12.5px; letter-spacing: 0.08em; line-height: 1.6;
+        color: var(--ink); opacity: 1; white-space: nowrap;
+        margin: 0; will-change: transform;
+      }
+            :root.dark .toc-lens {
+          border-color: rgba(255, 255, 255, 0.2);
+          background:
+            radial-gradient(120% 180% at 0% 50%, rgba(255, 255, 255, 0.16), transparent 34%),
+            radial-gradient(120% 180% at 100% 50%, rgba(255, 255, 255, 0.16), transparent 34%),
+            linear-gradient(
+              180deg,
+              rgba(255, 255, 255, 0.1),
+              rgba(255, 255, 255, 0.02) 46%,
+              rgba(255, 255, 255, 0.04)
+            ),
+            rgb(255 255 255 / 0.02);
+          box-shadow:
+            0 14px 34px rgba(0, 0, 0, 0.5),
+            0 3px 8px rgba(0, 0, 0, 0.35),
+            inset 0 1px 0 rgba(255, 255, 255, 0.16);}
+
+
+      form { grid-column: 2; min-width: 0; }
+      /* 左侧栏底部：隐私政策 + 未来的仓库地址 */
+      .toc { grid-column: 1; grid-row: 2; }
+      .page-meta {
+        grid-column: 1; grid-row: 2; align-self: end;
+        display: flex; flex-direction: column; gap: 6px;
+        margin-top: 40px;
+        font-size: 11.5px; color: var(--muted);
+      }
+      .page-meta a { color: var(--muted); text-decoration: none; transition: color .15s ease; }
+      .page-meta a:hover { color: var(--accent); }
+      .page-meta .soon { opacity: .6; }
+      /* 站点链接与素材署名之间加一条分隔线 */
+      .page-meta .meta-sep {
+        width: 100%;
+        margin: 6px 0 2px;
+        border: 0;
+        border-top: 1px solid var(--line);
+      }
+      /* 页脚里的按钮做成链接的样子（使用引导） */
+      .page-meta .meta-link {
+        align-self: flex-start;
+        color: var(--muted);
+        text-decoration: none;
+        cursor: pointer;
+        transition: color .15s ease;
+      }
+      .page-meta .meta-link:hover { color: var(--accent); }
+      section { padding: 4px 0 26px; border-bottom: 1px solid var(--line); scroll-margin-top: 24px; }
+      section + section { padding-top: 24px; }
+      section:last-of-type { border-bottom: 0; }
+      h2 {
+        margin: 0 0 8px;
+        font-family: var(--font-serif);
+        font-size: 19px; letter-spacing: 0.02em; font-weight: 600;
+        color: var(--ink);
+      }
+      section > .note { margin: 0 0 12px; }
+      /* 分区内的子块标题：比 h2 轻，用来把一屏内容切成几段 */
+      h3 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 26px 0 8px;
+        font-size: 14px;
+        letter-spacing: 0.04em;
+        font-weight: 600;
+        color: var(--ink);
+      }
+      h3::before {
+        content: "";
+        flex: none;
+        width: 3px; height: 13px; border-radius: 2px;
+        background: var(--accent);
+        opacity: 0.75;
+      }
+      section > h3:first-of-type { margin-top: 14px; }
+      .text-input {
+        width: 100%;
+        height: 36px;
+        padding: 0 12px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.6);
+        color: var(--ink);
+        font: inherit;
+        font-size: 13.5px;
+        outline: none;
+      }
+      .text-input:focus { border-color: rgba(var(--glow), 0.65); }
+      :root.dark .text-input { background: rgba(255, 255, 255, 0.07); }
+
+      /* ── AI Model 选择：点 ▼ 时实时拉取 GET /models，不写死模型名 ───── */
+      .model-picker { position: relative; display: flex; gap: 8px; align-items: center; }
+      .model-picker .text-input { flex: 1; }
+      .model-picker > button {
+        flex: none;
+        width: 40px;
+        height: 36px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .model-picker > button svg { width: 15px; height: 15px; transition: transform 180ms ease; }
+      .model-picker.is-open > button svg { transform: rotate(180deg); }
+      .model-menu {
+        position: absolute;
+        top: calc(100% + 6px);
+        left: 0;
+        right: 48px;
+        z-index: 30;
+        max-height: 240px;
+        overflow: auto;
+        margin: 0;
+        padding: 4px;
+        list-style: none;
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        background: color-mix(in srgb, var(--paper) 90%, transparent);
+        -webkit-backdrop-filter: blur(16px);
+        backdrop-filter: blur(16px);
+        box-shadow: 0 18px 44px rgba(30, 45, 70, 0.18);
+      }
+      .model-menu li {
+        padding: 8px 10px;
+        border-radius: 8px;
+        color: var(--ink);
+        font-family: "JetBrains Mono", ui-monospace, monospace;
+        font-size: 12px;
+        cursor: pointer;
+      }
+      .model-menu li:hover,
+      .model-menu li[aria-selected="true"] { background: rgba(var(--glow), 0.16); }
+      .model-menu li.is-muted { color: var(--muted); cursor: default; font-family: inherit; }
+
+      .row { display: grid; grid-template-columns: 148px 1fr 58px; align-items: center; gap: 12px; min-height: 48px; }
+      .row.wide { grid-template-columns: 148px 1fr; }
+      .row > label { color: var(--ink); }
+      .row output { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+      /* ── slider: a capsule rail that carries its own scale ─────────────── */
+      /* Native range stays on top (keyboard + drag), invisible. Under it the
+         rail prints the stops; the stop nearest the value is the selection:
+         bold, accent, and wrapped in a glass capsule that slides between
+         stops. Pressing turns the capsule into a lens. */
+      .control { position: relative; display: flex; align-items: center; min-height: 38px; }
+      /* 危险操作：只在清除全部数据这一处用。 */
+      button.is-danger { color: #b03a3a; }
+      button.is-danger.is-armed { background: #b03a3a; color: #fff; }
+      :root.dark button.is-danger { color: #ff9b9b; }
+      :root.dark button.is-danger.is-armed { background: #b03a3a; color: #fff; }
+      /* 从首页「设置」跳进来时留出顶部呼吸位（#ai 等锚点）。 */
+      h3[id] { scroll-margin-top: 96px; }
+      /* 选项少的分段控件不要拉满整行：贴住内容宽度即可（如天气语言）。 */
+      .control.is-compact > .pick { flex: 0 0 auto; }
+      .control.is-compact .seg { width: auto; }
+      .control.is-compact .seg button { min-width: 96px; max-width: none; }
+      .range { position: relative; width: 100%; height: 38px; }
+      .range-track {
+        position: absolute; left: 6px; right: 6px; top: 50%; height: 30px;
+        transform: translateY(-50%); border-radius: 999px;
+        background: rgba(90, 106, 130, 0.12);
+        box-shadow: inset 0 1px 2px rgba(30, 45, 70, 0.14), inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+      }
+      .range-tick {
+        position: absolute; top: 50%; transform: translate(-50%, -50%);
+        z-index: 2;
+        font-size: 14px; line-height: 1; letter-spacing: 0.02em;
+        color: var(--muted); font-variant-numeric: tabular-nums;
+        pointer-events: none; white-space: nowrap;
+        transition: color 140ms ease;
+      }
+      .range-tick.is-dot { opacity: 0.5; }
+      /* The capsule carries a magnified copy of the rail (.range-lens-layer);
+         the ticks themselves are never transformed. */
+      .range-tick { transform-origin: center; }
+      .range-tick.is-on { color: var(--accent); font-weight: 600; }
+      .range-capsule {
+        /* Centred with margins, not translate: a transformed element moves the
+           backdrop filter's user space out from under the SVG map, which is
+           what turned the lens into a smear. */
+        position: absolute; top: 50%; left: 6px; width: 86px; height: 32px;
+        margin-top: -16px; border-radius: 999px;
+        transform-origin: center;
+        border: 1px solid rgba(255, 255, 255, 0.92);
+        /* The rdev-style pane: a broad specular sweep across the glass, a
+           bright top rim and a deep, soft drop shadow — it reads as a lens
+           lifted off the rail rather than a highlight painted on it. */
+        background:
+          radial-gradient(120% 180% at 0% 50%, rgba(255, 255, 255, 0.46), transparent 36%),
+          radial-gradient(120% 180% at 100% 50%, rgba(255, 255, 255, 0.46), transparent 36%),
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.3),
+            rgba(255, 255, 255, 0.04) 46%,
+            rgba(255, 255, 255, 0.12)
+          ),
+          rgb(var(--glass-rgb) / 0.05);
+        box-shadow:
+          0 16px 36px rgba(30, 35, 45, 0.22),
+          0 4px 10px rgba(30, 45, 70, 0.14),
+          inset 0 1px 0 rgba(255, 255, 255, 1),
+          inset 0 2px 10px rgba(255, 255, 255, 0.55),
+          inset 0 -1px 1px rgba(255, 255, 255, 0.4),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.55),
+          inset 0 0 12px rgba(var(--glow), 0.14);
+        -webkit-backdrop-filter: var(--lens, none) saturate(1.05);
+        backdrop-filter: var(--lens, none) saturate(1.05);
+        /* No CSS transition on left: the capsule is driven by a lerp loop, the
+           same follow the engine menu's lens uses. */
+        transition:
+          width 240ms cubic-bezier(0.2, 0.8, 0.25, 1),
+          height 240ms cubic-bezier(0.2, 0.8, 0.25, 1),
+          box-shadow 160ms ease;
+        pointer-events: none;
+        z-index: 3;
+      }
+      /* Rim reflection: a one-pixel ring whose brightness runs around the
+         glass (bright at the top-left, again at the bottom-right), plus a
+         specular sheen that pools just inside the top edge. */
+      .range-capsule::before {
+        content: "";
+        position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+        padding: 1px;
+        /* A touch of dispersion: the cool edge of the glass on the upper-left,
+           the warm one on the lower-right, the way thick glass splits light. */
+        background: conic-gradient(
+          from 205deg,
+          rgba(214, 238, 255, 0.98) 0deg,
+          rgba(196, 226, 255, 0.42) 52deg,
+          rgba(255, 255, 255, 0.06) 130deg,
+          rgba(255, 246, 232, 0.14) 200deg,
+          rgba(255, 244, 226, 0.6) 268deg,
+          rgba(255, 255, 255, 1) 306deg,
+          rgba(226, 243, 255, 0.95) 360deg
+        );
+        -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+        mask-composite: exclude;
+      }
+      .range-capsule::after {
+        content: "";
+        position: absolute; inset: 1px; border-radius: inherit; pointer-events: none;
+        background:
+          radial-gradient(150% 80% at 50% -30%, rgba(255, 255, 255, 0.42), rgba(255, 255, 255, 0) 78%),
+          radial-gradient(70% 90% at 6% 46%, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 62%);
+        opacity: 0.85;
+      }
+
+      /* While dragging the glass is being pushed: it grows past the rail's top
+         and bottom edges, and it must track the pointer with no easing at all. */
+      /* The magnified copy that lives inside the glass. */
+      .range-capsule { overflow: hidden; }
+      .range-lens-layer {
+        position: absolute; top: 0; bottom: 0; left: 0; width: 100%;
+        pointer-events: none;
+        /* Scale about the capsule's vertical centre, otherwise the copy slides
+           down as it grows. */
+        transform-origin: 0 50%;
+      }
+      .range-lens-layer .lt {
+        position: absolute; top: 50%; transform: translate(-50%, -50%);
+        font-size: 14px; line-height: 1; letter-spacing: 0.02em;
+        color: var(--muted); font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .range-lens-layer .lt.on { color: var(--accent); font-weight: 600; }
+
+      .range-capsule.is-drag {
+        width: 104px;
+        height: 40px;
+        margin-top: -20px;
+        transition: width 160ms ease, height 160ms ease, box-shadow 160ms ease;
+        box-shadow:
+          0 10px 22px rgba(30, 45, 70, 0.22),
+          inset 0 1px 0 rgba(255, 255, 255, 1);
+      }
+      .range-capsule.is-drag.live {
+        transition: none;
+      }
+            :root.dark .range-track { background: rgba(150, 170, 200, 0.16);}
+      :root.dark .range-capsule {
+          border-color: rgba(255, 255, 255, 0.22);
+          background: rgba(255, 255, 255, 0.12);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+      }
+      /* 暗色下把两层反光都关掉：顶部高光和彩色边圈在深底上会变成刺眼的白块 */
+      :root.dark .range-capsule::before,
+      :root.dark .range-capsule::after {
+        opacity: 0;
+      }
+
+      /* 高级设置里的数字输入：和滑轨同一套玻璃质感 */
+      .control .adv-input {
+        width: 132px; height: 38px; padding: 0 14px;
+        border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 10px;
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.26),
+                    rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.1));
+        box-shadow: 0 8px 18px rgba(30, 45, 70, 0.1),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                    inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+        color: var(--ink); font: inherit; font-size: 15px;
+        font-variant-numeric: tabular-nums;
+      }
+      .control .adv-input:focus { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+      .control input[type="range"] {
+        position: absolute; inset: 0; z-index: 2;
+        width: 100%; height: 100%; margin: 0;
+        opacity: 0; cursor: pointer;
+        -webkit-appearance: none; appearance: none;
+      }
+
+      /* ── fine controls: one wheel per digit ──────────────────────────────── */
+      .fine-native { display: none; }
+      .drum { display: flex; align-items: center; gap: 4px; }
+      .drum-cell {
+        position: relative; width: 30px; height: 38px; padding: 0;
+        display: grid; place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.9); border-radius: 10px;
+        background:
+          radial-gradient(120% 180% at 0% 50%, rgba(255, 255, 255, 0.34), transparent 40%),
+          linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.05) 50%, rgba(255, 255, 255, 0.1));
+        box-shadow:
+          0 8px 18px rgba(30, 45, 70, 0.1),
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+        color: var(--ink); font: inherit; font-size: 16px; font-weight: 600;
+        font-variant-numeric: tabular-nums; cursor: ns-resize;
+        transform: none;
+        transition: box-shadow 150ms ease, transform 150ms ease;
+      }
+      /* A faint fade top and bottom reads as the wheel's curvature. */
+      .drum-cell::before {
+        content: ""; position: absolute; inset: 1px; border-radius: inherit; pointer-events: none;
+        background: linear-gradient(180deg, rgba(255,255,255,.5), transparent 32%, transparent 68%, rgba(255,255,255,.45));
+      }
+      .drum-cell:hover { transform: translateY(-1px); box-shadow: 0 10px 22px rgba(30,45,70,.16), inset 0 1px 0 rgba(255,255,255,.95); }
+      .drum-cell:active, .drum-cell.dragging {
+        transform: scale(0.97);
+        box-shadow: 0 0 0 3px rgba(var(--glow), 0.2), 0 6px 14px rgba(30,45,70,.16);
+      }
+      .drum-cell:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(var(--glow), 0.28); }
+      .drum-dot { color: var(--muted); font-size: 16px; padding: 0 1px; }
+
+      /* Up/down keys: stacked, thin, and quieter than the digits themselves. */
+      .drum-steps { display: flex; flex-direction: column; gap: 3px; margin-left: 6px; }
+      .drum-step {
+        width: 26px; height: 17px; padding: 0;
+        display: grid; place-items: center;
+        border: 1px solid rgba(255, 255, 255, 0.85); border-radius: 7px;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.34), rgba(255, 255, 255, 0.06));
+        box-shadow:
+          0 3px 8px rgba(30, 45, 70, 0.1),
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+        color: var(--muted); cursor: pointer;
+        transform: none;
+        transition: color 140ms ease, box-shadow 140ms ease, transform 140ms ease;
+      }
+      .drum-step svg { width: 13px; height: 13px; }
+      .drum-step:hover {
+        color: var(--ink); transform: none;
+        box-shadow: 0 5px 12px rgba(30, 45, 70, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      }
+      .drum-step:active {
+        transform: scale(0.94);
+        box-shadow: 0 0 0 2px rgba(var(--glow), 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      }
+
+      /* ── switches: the checkbox itself is the track ────────────────────── */
+      input[type="checkbox"] {
+        -webkit-appearance: none; appearance: none;
+        position: relative; flex: none;
+        width: 56px; height: 32px; margin: 0;
+        border-radius: 999px; cursor: pointer;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        background: var(--track);
+        box-shadow: inset 0 1px 3px rgba(30, 45, 70, 0.2), inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+        transition: background 260ms ease, border-color 200ms ease;
+      }
+      input[type="checkbox"]::after {
+        content: ""; position: absolute; top: 1px; left: 1px;
+        width: 28px; height: 28px; border-radius: 50%;
+        background: radial-gradient(120% 150% at 30% 18%, rgba(255,255,255,0.95), rgba(255,255,255,0.62) 70%);
+        box-shadow: 0 3px 8px rgba(30, 45, 70, 0.26), inset 0 1px 0 rgba(255, 255, 255, 1);
+        transition:
+          transform 280ms cubic-bezier(0.2, 0.8, 0.25, 1),
+          width 180ms ease, height 180ms ease, top 180ms ease, left 180ms ease;
+      }
+      input[type="checkbox"]:active::after { width: 30px; height: 26px; margin-top: -1px; }
+      input[type="checkbox"]:checked {
+        /* 选中色跟着色系走：--accent 是十六进制，用 color-mix 加透明度 */
+        background: linear-gradient(
+          180deg,
+          color-mix(in srgb, var(--accent) 70%, transparent),
+          color-mix(in srgb, var(--accent) 92%, transparent)
+        );
+        border-color: rgba(255, 255, 255, 0.55);
+      }
+      input[type="checkbox"]:checked::after { transform: translateX(24px); }
+      input[type="checkbox"]:checked:active::after { transform: translateX(18px); }
+      input[type="checkbox"]:focus-visible,
+      select:focus-visible,
+      input[type="number"]:focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 3px;
+      }
+      /* The native range is transparent, so its focus ring is drawn on the
+         glass thumb instead. */
+      .control:has(input[type="range"]:focus-visible) .range-capsule {
+        box-shadow:
+          0 0 0 3px color-mix(in srgb, var(--accent) 35%, transparent),
+          0 4px 12px rgba(30, 45, 70, 0.16),
+          inset 0 1px 0 rgba(255, 255, 255, 1);
+      }
+
+      /* ── number fields ─────────────────────────────────────────────────── */
+      input[type="number"] {
+        width: 100%; min-width: 0; padding: 9px 12px;
+        border: 1px solid rgba(255, 255, 255, 0.8); border-radius: 10px;
+        background:
+          linear-gradient(180deg, rgba(var(--glass-rgb) / 0.34), rgba(var(--glass-deep-rgb) / 0.12));
+        color: var(--ink); font: inherit;
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 6px rgba(40, 60, 90, 0.06);
+      }
+      input[type="number"] { text-align: right; font-variant-numeric: tabular-nums; }
+
+      /* ── segmented chooser ───────────────────────────────────────────────
+         No dropdown at all: every option is visible at once, and a glass
+         capsule glides under the chosen one. Same material as the slider's
+         capsule and the engine menu's lens, just laid out horizontally. */
+      .pick-native { display: none; }
+      .pick { position: relative; }
+      .seg {
+        position: relative; display: flex; flex-wrap: wrap; gap: 2px; width: 100%;
+        padding: 4px; border-radius: 13px;
+        background: rgba(90, 106, 130, 0.12);
+        box-shadow:
+          inset 0 1px 2px rgba(30, 45, 70, 0.14),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.55);
+      }
+      .seg button {
+        position: relative; z-index: 2; flex: 1 1 auto; min-width: 72px; max-width: 200px;
+        padding: 7px 8px; border: 0; border-radius: 10px;
+        background: transparent; color: var(--muted);
+        font: inherit; font-size: 13px; letter-spacing: 0.01em;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        cursor: pointer; transform: none;
+        transition: color 160ms ease;
+      }
+      .seg button:hover { color: var(--ink); background: transparent; transform: none; }
+      .seg button[aria-checked="true"] { color: var(--accent); font-weight: 600; }
+      /* 档位多（如格子宽度 5–14）时收窄按钮，尽量排成一行。 */
+      .seg.is-dense button { min-width: 40px; padding: 6px 4px; font-size: 12.5px; }
+      .seg-lens {
+        position: absolute; top: 4px; left: 4px; width: 0; height: 0;
+        z-index: 1; border-radius: 10px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        background:
+          radial-gradient(120% 180% at 0% 50%, rgba(255, 255, 255, 0.38), transparent 34%),
+          radial-gradient(120% 180% at 100% 50%, rgba(255, 255, 255, 0.38), transparent 34%),
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.2),
+            rgba(255, 255, 255, 0.03) 46%,
+            rgba(255, 255, 255, 0.08)
+          ),
+          rgb(var(--glass-rgb) / 0.06);
+        box-shadow:
+          0 4px 12px rgba(30, 45, 70, 0.14),
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          inset 0 -1px 1px rgba(255, 255, 255, 0.35),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.5);
+        -webkit-backdrop-filter: var(--lens, none) saturate(1.05);
+        backdrop-filter: var(--lens, none) saturate(1.05);
+        pointer-events: none;
+        transition:
+          left 280ms cubic-bezier(0.2, 0.8, 0.25, 1),
+          top 280ms cubic-bezier(0.2, 0.8, 0.25, 1),
+          width 280ms cubic-bezier(0.2, 0.8, 0.25, 1),
+          height 280ms cubic-bezier(0.2, 0.8, 0.25, 1);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .seg-lens { transition: none; }
+      }
+            :root.dark .seg { background: rgba(150, 170, 200, 0.16);}
+      :root.dark .seg-lens {
+          border-color: rgba(255, 255, 255, 0.22);
+          background: rgba(255, 255, 255, 0.12);
+          box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.18);}
+      :root.dark input[type="number"] {
+          border-color: rgba(255, 255, 255, 0.16);
+          background: linear-gradient(180deg, rgba(255,255,255,0.08), rgba(255,255,255,0.03));
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.08);}
+
+
+      .weights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+      .weight { display: grid; grid-template-columns: 1fr 78px; align-items: center; gap: 10px; }
+      .weight.with-thumb { grid-template-columns: 1fr 140px 78px; }
+      .weight span { color: var(--muted); }
+      .weight-thumb {
+        display: grid;
+        place-items: center;
+        height: 60px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.5);
+        overflow: hidden;
+      }
+      .weight-thumb canvas { display: block; width: 132px; height: 58px; }
+      :root.dark .weight-thumb { background: rgba(255, 255, 255, 0.05); }
+
+      /* Save stays in reach on a long page: a frosted bar that rides the
+         bottom edge instead of scrolling away with the last section. */
+      /* 每个板块末尾的「高级」：默认收起，点标题展开 */
+      .adv {
+        margin-top: 22px; padding-top: 16px;
+        border-top: 1px dashed var(--line);
+      }
+      .adv-toggle {
+        display: flex; align-items: center; gap: 8px;
+        cursor: pointer; user-select: none; margin: 0;
+        transition: color .18s ease;
+      }
+      .adv-body > h3:first-child { margin-top: 4px; }
+      .adv-toggle:hover { color: var(--ink); }
+      .adv-chev {
+        display: inline-block; font-size: 11px; line-height: 1;
+        color: var(--muted); transition: transform .18s ease;
+      }
+      .adv.is-open .adv-chev { transform: rotate(90deg); }
+      /* 展开/收起用高度过渡（JS 写入具体 px，结束后回到 auto） */
+      .adv-body {
+        overflow: hidden; height: 0;
+        transition: height 280ms cubic-bezier(0.2, 0.8, 0.25, 1);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .adv-body { transition: none; }
+      }
+
+      /* ── 引擎拖拽板：预设 / 自定义 / 当前使用 ───────────────────────────── */
+      .engine-board {
+        display: grid; grid-template-columns: 1fr 1fr;
+        gap: 10px; margin: 6px 0 10px;
+      }
+      /* 当前使用单独一行，横着排在两个目录块上面；
+         高度跟着内容走：只有一行就收窄，磁贴换行再自然长高。 */
+      .engine-col.is-active { grid-column: 1 / -1; min-height: 0; }
+      .engine-col.is-active .engine-tiles { flex-direction: row; flex-wrap: wrap; }
+      .engine-col.is-active .engine-tile { flex: 0 1 auto; min-width: 104px; }
+      .engine-col {
+        display: flex; flex-direction: column; gap: 8px;
+        min-height: 130px; padding: 10px;
+        border: 1px solid var(--line); border-radius: 14px;
+        background: rgba(255, 255, 255, 0.32);
+        transition: border-color .16s ease, background .16s ease;
+      }
+      :root.dark .engine-col { background: rgba(255, 255, 255, 0.035); }
+      .engine-col.is-active { background: rgba(var(--glow), 0.06); }
+      .engine-col.is-drop {
+        border-color: rgba(var(--glow), .7);
+        background: rgba(var(--glow), .12);
+      }
+      .engine-col-head {
+        display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
+        font-size: 12px; font-weight: 600; letter-spacing: .06em;
+      }
+      .engine-col-head small {
+        color: var(--muted); font-size: 10.5px; font-weight: 400; letter-spacing: 0;
+      }
+      .engine-tiles { display: flex; flex-direction: column; gap: 6px; min-height: 36px; }
+      .engine-tile {
+        display: flex; align-items: center; min-width: 0;
+        border: 1px solid var(--line); border-radius: 10px;
+        background: rgba(255, 255, 255, 0.55);
+        transition: border-color .15s ease, background .15s ease, opacity .15s ease;
+      }
+      :root.dark .engine-tile { background: rgba(255, 255, 255, 0.06); }
+      .engine-tile.is-draggable { cursor: grab; touch-action: none; }
+      /* 被拖走的那一张：原位收起，让其他磁贴让位给虚线占位 */
+      .engine-tile.is-dragging { display: none; }
+      .engine-tile.is-source { opacity: .35; }
+      /* 已经启用的磁贴用强调色标出来；未启用的保持原色，不再压灰 */
+      .engine-tile.is-enabled {
+        border-color: rgba(var(--glow), .5);
+        background: rgba(var(--glow), .07);
+      }
+      .engine-tile.is-enabled .tile-main { color: var(--accent); }
+      :root.dark .engine-tile.is-enabled { background: rgba(var(--glow), .14); }
+      .engine-tile.is-current {
+        border-color: rgba(var(--glow), .6);
+        box-shadow: inset 0 0 0 1px rgba(var(--glow), .22);
+      }
+      .engine-tile .tile-main {
+        flex: 1 1 auto; min-width: 0; text-align: left;
+        padding: 8px 10px; border: 0; border-radius: 9px;
+        background: transparent; color: var(--ink);
+        font: inherit; font-size: 13px; cursor: pointer; transform: none;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      }
+      .engine-tile .tile-main:hover { color: var(--accent); background: transparent; }
+      .engine-tile.is-current .tile-main { color: var(--accent); font-weight: 600; }
+      .engine-tile .tile-act {
+        flex: none; width: 26px; height: 26px; margin-right: 4px;
+        border: 0; border-radius: 8px; background: transparent;
+        color: var(--muted); font: inherit; font-size: 13px; line-height: 1;
+        cursor: pointer; transform: none;
+      }
+      .engine-tile .tile-act:hover { color: var(--ink); background: rgba(var(--glow), .12); }
+      .engine-tile .tile-act.del:hover { color: #b03a3a; }
+
+      /* 自定义引擎就地编辑 */
+      .engine-tile.is-editing {
+        flex-direction: column; align-items: stretch; gap: 6px; padding: 8px;
+        background: rgba(255, 255, 255, 0.5);
+      }
+      :root.dark .engine-tile.is-editing { background: rgba(255, 255, 255, 0.06); }
+      .engine-tile .tile-fields { display: flex; flex-direction: column; gap: 6px; }
+      .engine-tile .tile-fields input {
+        width: 100%; height: 32px; padding: 0 10px;
+        border: 1px solid var(--line); border-radius: 8px;
+        background: rgba(255, 255, 255, 0.7); color: var(--ink);
+        font: inherit; font-size: 12.5px; outline: none;
+      }
+      .engine-tile .tile-fields input:focus { border-color: rgba(var(--glow), .65); }
+      :root.dark .engine-tile .tile-fields input { background: rgba(255, 255, 255, 0.07); }
+      .engine-tile .tile-btns { display: flex; justify-content: flex-end; gap: 6px; }
+      .engine-tile .tile-btns button {
+        height: 26px; padding: 0 12px; border-radius: 8px;
+        border: 1px solid var(--line); background: transparent;
+        color: var(--muted); font: inherit; font-size: 12px; cursor: pointer;
+      }
+      .engine-tile .tile-btns .tile-save { background: var(--accent); color: #fff; }
+      .engine-tile .tile-btns .tile-cancel:hover { color: var(--ink); }
+      .engine-empty {
+        padding: 10px; border: 1px dashed var(--line); border-radius: 10px;
+        color: var(--muted); font-size: 12px; text-align: center;
+      }
+
+      /* 拖动：虚线占位负责让位，幽灵磁贴跟手 */
+      .engine-gap {
+        flex: 0 0 auto; border-radius: 10px;
+        border: 1px dashed rgba(var(--glow), .65);
+        background: rgba(var(--glow), .07);
+        animation: engine-gap-in 150ms cubic-bezier(0.2, 0.8, 0.25, 1);
+      }
+      @keyframes engine-gap-in {
+        from { transform: scale(0.86); opacity: 0; }
+        to { transform: none; opacity: 1; }
+      }
+      .engine-ghost {
+        position: fixed; left: 0; top: 0; z-index: 60;
+        margin: 0; pointer-events: none;
+        box-shadow: 0 14px 30px rgba(30, 45, 70, .22);
+        opacity: .96; will-change: transform;
+      }
+      body.is-engine-drag, body.is-engine-drag * { user-select: none; }
+      @media (max-width: 720px) {
+        .engine-board { grid-template-columns: 1fr; }
+        .engine-col.is-active { grid-column: auto; }
+      }
+      /* ── AI 找引擎网址 ─────────────────────────────────────────────── */
+      .ai-guide {
+        display: inline-flex; align-items: center; gap: 4px;
+        margin-top: 8px; font-size: 12.5px;
+        color: var(--accent); text-decoration: none;
+      }
+      .ai-guide:hover { text-decoration: underline; }
+      .engine-ai { display: flex; flex-direction: column; gap: 6px; width: 100%; margin-top: 8px; }
+      .engine-ai-row { display: flex; gap: 8px; }
+      .engine-ai-row input {
+        flex: 1; min-width: 0; height: 34px; padding: 0 12px;
+        border: 1px solid var(--line); border-radius: 9px;
+        background: rgba(255, 255, 255, 0.5); color: var(--ink);
+        font: inherit; font-size: 12.5px; outline: none;
+      }
+      .engine-ai-row input:focus { border-color: rgba(var(--glow), .65); }
+      :root.dark .engine-ai-row input { background: rgba(255, 255, 255, 0.06); }
+      .engine-ai-row button {
+        flex: none; height: 34px; padding: 0 12px; border-radius: 9px;
+        border: 1px solid var(--line); background: transparent;
+        color: var(--muted); font: inherit; font-size: 12px; cursor: pointer;
+      }
+      .engine-ai-row button:hover { color: var(--accent); border-color: rgba(var(--glow), .5); }
+      .engine-ai-result {
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 10px; border-radius: 10px;
+        border: 1px solid rgba(var(--glow), .35);
+        background: rgba(var(--glow), .06);
+        font-size: 12px;
+      }
+      .engine-ai-result[hidden] { display: none; }
+      .ai-result-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+      .ai-result-text b { font-weight: 600; }
+      .ai-result-text span {
+        color: var(--muted); font-size: 11px;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .ai-result-add, .ai-result-cancel {
+        flex: none; height: 26px; padding: 0 10px; border-radius: 8px;
+        border: 1px solid var(--line); background: transparent;
+        color: var(--muted); font: inherit; font-size: 12px; cursor: pointer;
+      }
+      .ai-result-add { background: var(--accent); color: #fff; border-color: transparent; }
+      .ai-result-cancel:hover { color: var(--ink); }
+      .engine-add { display: flex; gap: 8px; width: 100%; }
+      .engine-add input {
+        flex: 1; min-width: 0; height: 36px; padding: 0 12px;
+        border: 1px solid var(--line); border-radius: 10px;
+        background: rgba(255, 255, 255, 0.6); color: var(--ink);
+        font: inherit; font-size: 13px; outline: none;
+      }
+      .engine-add input:focus { border-color: rgba(var(--glow), .65); }
+      .engine-add button {
+        flex: none; height: 36px; padding: 0 16px; border-radius: 10px;
+        border: 1px solid var(--line); background: var(--accent); color: #fff;
+        font: inherit; font-size: 13px; cursor: pointer;
+      }
+      :root.dark .engine-add input { background: rgba(255, 255, 255, 0.07); }
+
+      /* ── 切换动画磁贴 ─────────────────────────────────────────────── */
+      .anim-block { margin-top: 20px; }
+      .anim-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+      .anim-head > span { font-size: 13px; font-weight: 600; }
+      .anim-head small { color: var(--muted); font-size: 11px; }
+      .anim-grid {
+        display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+        gap: 10px;
+      }
+      .anim-tile {
+        display: flex; flex-direction: column; gap: 8px;
+        padding: 10px; border: 1px solid var(--rim-line); border-radius: 16px;
+        background: rgba(255, 255, 255, 0.35); color: var(--ink);
+        font: inherit; cursor: pointer; text-align: left;
+        transition: border-color 140ms ease, box-shadow 140ms ease, transform 90ms ease;
+      }
+      :root.dark .anim-tile { background: rgba(255, 255, 255, 0.04); }
+      .anim-tile:hover { border-color: color-mix(in srgb, var(--accent) 55%, var(--rim-line)); }
+      .anim-tile:active { transform: scale(0.98); }
+      .anim-tile[aria-pressed="true"] {
+        border-color: var(--accent);
+        box-shadow:
+          0 0 0 2px color-mix(in srgb, var(--accent) 22%, transparent),
+          0 8px 22px color-mix(in srgb, var(--accent) 12%, transparent);
+      }
+      .anim-preview {
+        position: relative; height: 76px; border-radius: 12px; overflow: hidden;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2)),
+          color-mix(in srgb, var(--paper) 88%, var(--accent));
+        border: 1px solid var(--hair);
+      }
+      :root.dark .anim-preview { background: color-mix(in srgb, var(--paper) 86%, var(--accent)); }
+      .mini-a, .mini-b {
+        position: absolute; inset: 0; padding: 12px;
+        transition: opacity var(--mini-fade, 300ms) ease,
+          transform var(--mini-move, 360ms) cubic-bezier(.22,.61,.36,1),
+          filter var(--mini-move, 360ms) ease,
+          clip-path var(--mini-move, 360ms) cubic-bezier(.22,.61,.36,1);
+      }
+      .mini-pill {
+        display: block; height: 22px; border-radius: 11px;
+        background: rgba(255, 255, 255, 0.7);
+        border: 1px solid rgba(255, 255, 255, 0.9);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,0.9);
+      }
+      :root.dark .mini-pill { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.16); }
+      .mini-dots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+      .mini-dots i {
+        display: block; height: 18px; border-radius: 6px;
+        background: rgba(255, 255, 255, 0.62);
+        border: 1px solid rgba(255, 255, 255, 0.85);
+      }
+      :root.dark .mini-dots i { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.14); }
+      .mini-b { opacity: 0; transform: translateY(8px) scale(0.985); }
+      .anim-name { font-size: 12.5px; }
+
+      .anim-preview[data-fx="fade"].is-quick .mini-a {
+        opacity: 0; transform: translateY(-6px) scale(0.99);
+      }
+      .anim-preview[data-fx="fade"].is-quick .mini-b { opacity: 1; transform: none; }
+
+      .anim-preview[data-fx="scale"] { --mini-fade: 320ms; --mini-move: 420ms; }
+      .anim-preview[data-fx="scale"].is-quick .mini-a {
+        opacity: 0; transform: scale(1.05); filter: blur(5px);
+      }
+      .anim-preview[data-fx="scale"].is-quick .mini-b {
+        opacity: 1; transform: none; filter: none;
+      }
+
+      .anim-preview[data-fx="flip"] { perspective: 420px; --mini-fade: 520ms; --mini-move: 520ms; }
+      .anim-preview[data-fx="flip"] .mini-a,
+      .anim-preview[data-fx="flip"] .mini-b { backface-visibility: hidden; }
+      .anim-preview[data-fx="flip"].is-quick .mini-a {
+        opacity: 0; transform: rotateY(-90deg);
+      }
+      .anim-preview[data-fx="flip"] .mini-b {
+        opacity: 0; transform: rotateY(90deg);
+      }
+      .anim-preview[data-fx="flip"].is-quick .mini-b {
+        opacity: 1; transform: rotateY(0deg);
+      }
+
+      .anim-preview[data-fx="iris"] { --mini-fade: 300ms; --mini-move: 620ms; }
+      .anim-preview[data-fx="iris"] .mini-b {
+        opacity: 1; clip-path: circle(0% at 8% 22%);
+      }
+      .anim-preview[data-fx="iris"].is-quick .mini-a { opacity: 0; }
+      .anim-preview[data-fx="iris"].is-quick .mini-b {
+        clip-path: circle(140% at 8% 22%);
+      }
+
+      .anim-preview[data-fx="pixel"] .mini-a,
+      .anim-preview[data-fx="pixel"] .mini-b,
+      .anim-preview[data-fx="blinds"] .mini-a,
+      .anim-preview[data-fx="blinds"] .mini-b,
+      .anim-preview[data-fx="vt"] .mini-a,
+      .anim-preview[data-fx="vt"] .mini-b,
+      .anim-preview[data-fx="vt-morph"] .mini-a,
+      .anim-preview[data-fx="vt-morph"] .mini-b {
+        transition: none !important;
+      }
+      .mini-fx { position: absolute; inset: 0; z-index: 3; overflow: hidden; pointer-events: none; }
+      .mini-fx i { position: absolute; display: block; background: var(--paper); }
+      .anim-preview.no-anim .mini-a,
+      .anim-preview.no-anim .mini-b { transition: none !important; }
+
+      ::view-transition-group(mini-anim-vt) { animation-duration: 520ms; }
+      ::view-transition-group(mini-anim-vt-morph) { animation-duration: 620ms; }
+
+      /* ── 小字刷新特效磁贴 ─────────────────────────────────────────── */
+      .textfx-preview {
+        display: flex; align-items: center; justify-content: center;
+        height: 76px; border-radius: 12px; overflow: hidden;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.2)),
+          color-mix(in srgb, var(--paper) 88%, var(--accent));
+        border: 1px solid var(--hair);
+      }
+      :root.dark .textfx-preview { background: color-mix(in srgb, var(--paper) 86%, var(--accent)); }
+      .textfx-lines {
+        display: flex; flex-direction: column; align-items: center; gap: 6px;
+        text-align: center;
+      }
+      .textfx-eyebrow {
+        font-family: var(--font-sans);
+        font-size: 8px; letter-spacing: 0.18em; text-transform: uppercase;
+        color: var(--muted); white-space: pre;
+      }
+      .textfx-kbd {
+        font-family: var(--font-sans);
+        font-size: 9px; color: var(--muted); white-space: pre;
+      }
+      .textfx-eyebrow.typing::after,
+      .textfx-kbd.typing::after {
+        content: "";
+        display: inline-block;
+        width: 1px; height: 0.9em; margin-left: 2px;
+        vertical-align: -0.08em;
+        background: currentColor;
+        animation: text-caret 800ms steps(1) infinite;
+      }
+      @keyframes text-caret { 50% { opacity: 0; } }
+
+      /* ── 提示语列表 ────────────────────────────────────────────────────── */
+      .hint-list { margin: 6px 0 0; }
+      .hint-row {
+        display: flex; align-items: center; gap: 10px;
+        padding: 8px 0; border-bottom: 1px solid var(--line);
+      }
+      .hint-row label {
+        display: flex; align-items: center; gap: 10px;
+        flex: 1; min-width: 0; color: var(--ink); cursor: pointer;
+      }
+      .hint-row .txt {
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+        font-size: 14px;
+      }
+      .hint-row .tag-mini {
+        font-size: 11px; letter-spacing: .06em; color: var(--muted);
+        border: 1px solid var(--line); border-radius: 99px; padding: 2px 8px;
+        flex: none;
+      }
+      .hint-del {
+        flex: none; height: 26px; padding: 0 10px;
+        border: 1px solid var(--line); border-radius: 8px;
+        background: transparent; color: var(--muted);
+        font: inherit; font-size: 12px; cursor: pointer;
+      }
+      .hint-del:hover { color: #b03a3a; border-color: rgba(176, 58, 58, .4); }
+      .hint-add { display: flex; gap: 8px; margin-top: 12px; }
+      .hint-add input {
+        flex: 1; height: 36px; padding: 0 12px;
+        border: 1px solid var(--line); border-radius: 10px;
+        background: rgba(255, 255, 255, 0.6); color: var(--ink);
+        font: inherit; font-size: 13.5px; outline: none;
+      }
+      .hint-add input:focus { border-color: rgba(var(--glow), .65); }
+            :root.dark .hint-add input { background: rgba(255, 255, 255, 0.07);}
+
+      .hint-add button {
+        height: 36px; padding: 0 16px; border-radius: 10px;
+        border: 1px solid var(--line); background: var(--accent); color: #fff;
+        font: inherit; font-size: 13px; cursor: pointer;
+      }
+
+      button:disabled { opacity: 0.45; cursor: default; }
+      /* 备份操作是「数据与备份」模块的一部分，不再吸底悬浮 */
+      .actions {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 10px;
+        margin: 4px 0 2px;
+      }
+
+      button {
+        padding: 9px 18px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        border-radius: 12px;
+        background: linear-gradient(180deg, rgba(var(--glass-rgb) / 0.4), rgba(var(--glass-deep-rgb) / 0.16));
+        color: var(--ink); font: inherit; letter-spacing: 0.02em;
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          0 6px 16px rgba(40, 60, 90, 0.1);
+        cursor: pointer;
+        transition: transform 140ms ease, box-shadow 140ms ease, background 180ms ease;
+      }
+      button:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.95), 0 10px 22px rgba(40,60,90,0.14); }
+      button:active { transform: scale(0.98); }
+      button.primary {
+        border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+        background: linear-gradient(
+          180deg,
+          color-mix(in srgb, var(--accent) 82%, transparent),
+          color-mix(in srgb, var(--accent) 96%, transparent)
+        );
+        color: #fff;
+      }
+            :root.dark button {
+          border-color: rgba(255, 255, 255, 0.16);
+          background: linear-gradient(180deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03));
+          box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 6px 16px rgba(0,0,0,0.35);}
+      :root.dark button.primary {
+          border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+          background: linear-gradient(
+            180deg,
+            color-mix(in srgb, var(--accent) 85%, #0b0d12),
+            color-mix(in srgb, var(--accent) 70%, #0b0d12)
+          );
+          color: #fff;}
+
+      #status { color: var(--muted); margin-left: 4px; }
+      .note { color: var(--muted); margin: 10px 0 0; font-size: 12px; }
+
+      @media (max-width: 900px) {
+        /* Below the split, the index would just be a second column of links. */
+        main { grid-template-columns: minmax(0, 1fr); }
+        .toc { display: none; }
+        form { grid-column: 1; }
+        .page-meta { grid-column: 1; grid-row: auto; align-self: auto; margin-top: 18px; }
+      }
+      @media (max-width: 560px) {
+        .row { grid-template-columns: 108px 1fr 52px; gap: 10px; }
+        .row.wide { grid-template-columns: 108px 1fr; }
+        .weights { grid-template-columns: 1fr; }
+        main { margin: 14px; padding: 24px 18px 40px; border-radius: 18px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        button, input[type="checkbox"]::after, .range-thumb { transition: none; }
+      }
+
+      .control > .pick { flex: 1 1 auto; min-width: 0; }
+      /* 色系里的「自定义」磁贴：小圆点表示是否已设色 */
+      /* 预览按钮：和左侧 INDEX 同一套排版，固定在左下角 */
+      .preview-fab {
+        position: fixed; z-index: 30;
+        bottom: 26px;
+        left: max(22px, calc((100vw - 1180px) / 2 + 24px));
+        height: auto; padding: 7px 10px; border-radius: 9px;
+        border: 0; background: transparent; box-shadow: none;
+        color: var(--muted); font: inherit; font-size: 12.5px;
+        font-weight: 400; letter-spacing: 0.08em;
+        text-align: left; cursor: pointer;
+        transition: color 140ms ease, background 140ms ease;
+      }
+      .preview-fab:hover {
+        color: var(--ink); background: transparent;
+        transform: none; box-shadow: none;
+      }
+      .preview-fab:active { transform: none; }
+      /* 预览按钮上的同款镜片：复用 .toc-lens 的材质，盖住按钮本身 */
+      .preview-fab .preview-lens {
+        position: absolute; inset: -5px; top: -5px; height: auto;
+        border-radius: 12px; opacity: 0;
+      }
+      .preview-fab:hover .preview-lens,
+      .preview-fab:focus-visible .preview-lens { opacity: 1; }
+      @media (max-width: 900px) {
+        .preview-fab { left: 16px; bottom: 16px; }
+      }
+
+      /* 开发者选项：保存的种子胶囊 */
+      .seed-saved { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 4px; min-height: 26px; }
+      .seed-chip {
+        display: inline-flex; align-items: center;
+        border: 1px solid var(--line); border-radius: 999px;
+        background: rgba(255, 255, 255, 0.55);
+        overflow: hidden;
+      }
+      :root.dark .seed-chip { background: rgba(255, 255, 255, 0.06); }
+      .seed-chip > button {
+        height: 28px; padding: 0 11px; border: 0; border-radius: 0;
+        background: transparent; color: var(--ink);
+        font: inherit; font-size: 12px; cursor: pointer; transform: none;
+      }
+      .seed-chip > button:hover { color: var(--accent); background: transparent; }
+      .seed-chip .seed-del { padding: 0 8px; color: var(--muted); }
+      .seed-chip .seed-del:hover { color: #b03a3a; }
+      .seed-empty { color: var(--muted); font-size: 12px; align-self: center; }
+      .seg .seg-edit {
+        position: absolute; z-index: 4;
+        width: 20px; height: 20px; min-width: 0; max-width: none;
+        flex: 0 0 auto; padding: 0;
+        border-radius: 50%;
+        border: 1px solid var(--line);
+        background: #fff; color: var(--muted);
+        font: inherit; font-size: 11px; line-height: 1;
+        cursor: pointer; transform: none;
+        box-shadow: 0 2px 6px rgba(30, 45, 70, 0.14);
+      }
+      :root.dark .seg .seg-edit { background: #1b2028; }
+      .seg .seg-edit:hover { color: var(--accent); border-color: rgba(var(--glow), .5); }
+      .seg .seg-swatch {
+        display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+        margin-right: 6px; vertical-align: 1px; flex: none;
+        background: #c6c9cf;
+        box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.08);
+      }
+      /* 点「自定义」弹出色板，不再单独占一行 */
+      .color-pop {
+        position: absolute; left: 0; top: calc(100% + 8px); z-index: 30;
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px; border-radius: 12px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 12px 28px rgba(30, 45, 70, 0.18);
+        -webkit-backdrop-filter: blur(10px);
+        backdrop-filter: blur(10px);
+      }
+      :root.dark .color-pop { background: rgba(24, 28, 36, 0.94); }
+      .color-pop[hidden] { display: none; }
+      #custom-color {
+        width: 46px; height: 32px; padding: 2px;
+        border: 1px solid var(--line); border-radius: 9px;
+        background: transparent; cursor: pointer;
+        overflow: hidden;
+      }
+      #custom-color::-webkit-color-swatch-wrapper { padding: 0; }
+      #custom-color::-webkit-color-swatch {
+        border: 0; border-radius: 6px;
+      }
+      #custom-color-hex {
+        width: 92px; height: 32px; padding: 0 10px;
+        border: 1px solid var(--line); border-radius: 8px;
+        background: rgba(255, 255, 255, 0.6); color: var(--ink);
+        font: inherit; font-size: 12.5px; letter-spacing: 0.03em; outline: none;
+      }
+      :root.dark #custom-color-hex { background: rgba(255, 255, 255, 0.08); }
+      #custom-color-done {
+        height: 32px; padding: 0 12px; border-radius: 8px;
+        border: 0; background: var(--accent); color: #fff;
+        font: inherit; font-size: 12px; cursor: pointer;
+      }
+      .quality-presets { display: flex; gap: 6px; flex-wrap: wrap; }
+      .quality-presets button {
+        font: inherit;
+        font-size: 12px;
+        padding: 6px 12px;
+        border-radius: 9px;
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.5);
+        color: var(--ink);
+        cursor: pointer;
+        transition: border-color .15s ease, background .15s ease;
+      }
+      .quality-presets button:hover {
+        border-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 8%, transparent);
+      }
+      .quality-presets button[aria-pressed="true"] {
+        border-color: rgba(var(--glow), .6);
+        background: rgba(var(--glow), .14);
+        color: var(--accent);
+        font-weight: 600;
+      }
+      :root.dark .quality-presets button { background: rgba(255, 255, 255, 0.06); }
+      /* ── 设置页语言：卡片右上角的「中 / EN」小开关 ─────────────────────
+         放在样式表末尾：全局 button 的玻璃底和 :root.dark button 的特异性
+         与这里相同，靠顺序压过去，浅色/暗色都不用 !important。 */
+      .lang-switch {
+        margin-left: auto; align-self: flex-start; flex: none;
+        display: inline-flex; gap: 2px; padding: 3px;
+        border: 1px solid var(--line); border-radius: 999px;
+        background: color-mix(in srgb, var(--ink) 4%, transparent);
+      }
+      .lang-switch button {
+        appearance: none; border: 0; box-shadow: none; transform: none;
+        background: transparent; cursor: pointer;
+        min-width: 36px; padding: 5px 10px; border-radius: 999px;
+        font-family: var(--font-sans); font-size: 11.5px; font-weight: 600;
+        letter-spacing: 0.04em; line-height: 1; color: var(--muted);
+        transition: background 140ms ease, color 140ms ease;
+      }
+      .lang-switch button:hover {
+        color: var(--ink); box-shadow: none; transform: none;
+      }
+      .lang-switch button:active { transform: none; }
+      .lang-switch button.is-on { background: var(--accent); color: #fff; }
+      :root.dark .lang-switch button.is-on { color: #0b0d10; }
+    </style>
+  </head>
+  <body>
+    <!-- 两侧的鲨鱼：和新标签页同一个渲染器，透明底，只画鱼 -->
+    <canvas class="side-sharks is-left" aria-hidden="true"></canvas>
+    <canvas class="side-sharks is-right" aria-hidden="true"></canvas>
+    <div class="backdrop" aria-hidden="true">
+      <i class="cool"></i>
+      <i class="warm"></i>
+      <i class="grain"></i>
+    </div>
+    <main>
+      <header>
+        <svg class="brand-mark" viewBox="0 0 32 32" role="img" aria-label="ASCII Ocean Home"
+             shape-rendering="crispEdges" fill="currentColor"><rect x="21" y="1" width="1" height="1"/><rect x="19" y="2" width="1" height="1"/><rect x="20" y="2" width="1" height="1"/><rect x="21" y="2" width="1" height="1"/><rect x="22" y="2" width="1" height="1"/><rect x="17" y="3" width="1" height="1"/><rect x="18" y="3" width="1" height="1"/><rect x="19" y="3" width="1" height="1"/><rect x="20" y="3" width="1" height="1"/><rect x="21" y="3" width="1" height="1"/><rect x="22" y="3" width="1" height="1"/><rect x="15" y="4" width="1" height="1"/><rect x="16" y="4" width="1" height="1"/><rect x="17" y="4" width="1" height="1"/><rect x="18" y="4" width="1" height="1"/><rect x="19" y="4" width="1" height="1"/><rect x="20" y="4" width="1" height="1"/><rect x="21" y="4" width="1" height="1"/><rect x="22" y="4" width="1" height="1"/><rect x="9" y="5" width="1" height="1"/><rect x="10" y="5" width="1" height="1"/><rect x="11" y="5" width="1" height="1"/><rect x="12" y="5" width="1" height="1"/><rect x="13" y="5" width="1" height="1"/><rect x="14" y="5" width="1" height="1"/><rect x="15" y="5" width="1" height="1"/><rect x="16" y="5" width="1" height="1"/><rect x="17" y="5" width="1" height="1"/><rect x="18" y="5" width="1" height="1"/><rect x="20" y="5" width="1" height="1"/><rect x="21" y="5" width="1" height="1"/><rect x="6" y="6" width="1" height="1"/><rect x="7" y="6" width="1" height="1"/><rect x="8" y="6" width="1" height="1"/><rect x="9" y="6" width="1" height="1"/><rect x="10" y="6" width="1" height="1"/><rect x="11" y="6" width="1" height="1"/><rect x="12" y="6" width="1" height="1"/><rect x="13" y="6" width="1" height="1"/><rect x="14" y="6" width="1" height="1"/><rect x="15" y="6" width="1" height="1"/><rect x="16" y="6" width="1" height="1"/><rect x="19" y="6" width="1" height="1"/><rect x="20" y="6" width="1" height="1"/><rect x="21" y="6" width="1" height="1"/><rect x="5" y="7" width="1" height="1"/><rect x="6" y="7" width="1" height="1"/><rect x="7" y="7" width="1" height="1"/><rect x="8" y="7" width="1" height="1"/><rect x="9" y="7" width="1" height="1"/><rect x="10" y="7" width="1" height="1"/><rect x="11" y="7" width="1" height="1"/><rect x="12" y="7" width="1" height="1"/><rect x="13" y="7" width="1" height="1"/><rect x="14" y="7" width="1" height="1"/><rect x="19" y="7" width="1" height="1"/><rect x="20" y="7" width="1" height="1"/><rect x="21" y="7" width="1" height="1"/><rect x="4" y="8" width="1" height="1"/><rect x="5" y="8" width="1" height="1"/><rect x="6" y="8" width="1" height="1"/><rect x="7" y="8" width="1" height="1"/><rect x="19" y="8" width="1" height="1"/><rect x="20" y="8" width="1" height="1"/><rect x="21" y="8" width="1" height="1"/><rect x="22" y="8" width="1" height="1"/><rect x="23" y="8" width="1" height="1"/><rect x="3" y="9" width="1" height="1"/><rect x="4" y="9" width="1" height="1"/><rect x="5" y="9" width="1" height="1"/><rect x="21" y="9" width="1" height="1"/><rect x="22" y="9" width="1" height="1"/><rect x="23" y="9" width="1" height="1"/><rect x="24" y="9" width="1" height="1"/><rect x="2" y="10" width="1" height="1"/><rect x="3" y="10" width="1" height="1"/><rect x="4" y="10" width="1" height="1"/><rect x="22" y="10" width="1" height="1"/><rect x="23" y="10" width="1" height="1"/><rect x="24" y="10" width="1" height="1"/><rect x="25" y="10" width="1" height="1"/><rect x="2" y="11" width="1" height="1"/><rect x="3" y="11" width="1" height="1"/><rect x="4" y="11" width="1" height="1"/><rect x="7" y="11" width="1" height="1"/><rect x="8" y="11" width="1" height="1"/><rect x="24" y="11" width="1" height="1"/><rect x="25" y="11" width="1" height="1"/><rect x="26" y="11" width="1" height="1"/><rect x="1" y="12" width="1" height="1"/><rect x="2" y="12" width="1" height="1"/><rect x="3" y="12" width="1" height="1"/><rect x="7" y="12" width="1" height="1"/><rect x="8" y="12" width="1" height="1"/><rect x="11" y="12" width="1" height="1"/><rect x="12" y="12" width="1" height="1"/><rect x="25" y="12" width="1" height="1"/><rect x="26" y="12" width="1" height="1"/><rect x="27" y="12" width="1" height="1"/><rect x="1" y="13" width="1" height="1"/><rect x="2" y="13" width="1" height="1"/><rect x="3" y="13" width="1" height="1"/><rect x="4" y="13" width="1" height="1"/><rect x="5" y="13" width="1" height="1"/><rect x="6" y="13" width="1" height="1"/><rect x="7" y="13" width="1" height="1"/><rect x="10" y="13" width="1" height="1"/><rect x="11" y="13" width="1" height="1"/><rect x="12" y="13" width="1" height="1"/><rect x="25" y="13" width="1" height="1"/><rect x="26" y="13" width="1" height="1"/><rect x="27" y="13" width="1" height="1"/><rect x="1" y="14" width="1" height="1"/><rect x="2" y="14" width="1" height="1"/><rect x="3" y="14" width="1" height="1"/><rect x="4" y="14" width="1" height="1"/><rect x="5" y="14" width="1" height="1"/><rect x="6" y="14" width="1" height="1"/><rect x="7" y="14" width="1" height="1"/><rect x="8" y="14" width="1" height="1"/><rect x="9" y="14" width="1" height="1"/><rect x="10" y="14" width="1" height="1"/><rect x="11" y="14" width="1" height="1"/><rect x="17" y="14" width="1" height="1"/><rect x="26" y="14" width="1" height="1"/><rect x="27" y="14" width="1" height="1"/><rect x="28" y="14" width="1" height="1"/><rect x="3" y="15" width="1" height="1"/><rect x="4" y="15" width="1" height="1"/><rect x="5" y="15" width="1" height="1"/><rect x="6" y="15" width="1" height="1"/><rect x="7" y="15" width="1" height="1"/><rect x="8" y="15" width="1" height="1"/><rect x="9" y="15" width="1" height="1"/><rect x="10" y="15" width="1" height="1"/><rect x="11" y="15" width="1" height="1"/><rect x="14" y="15" width="1" height="1"/><rect x="15" y="15" width="1" height="1"/><rect x="16" y="15" width="1" height="1"/><rect x="17" y="15" width="1" height="1"/><rect x="18" y="15" width="1" height="1"/><rect x="19" y="15" width="1" height="1"/><rect x="20" y="15" width="1" height="1"/><rect x="21" y="15" width="1" height="1"/><rect x="26" y="15" width="1" height="1"/><rect x="27" y="15" width="1" height="1"/><rect x="28" y="15" width="1" height="1"/><rect x="9" y="16" width="1" height="1"/><rect x="10" y="16" width="1" height="1"/><rect x="11" y="16" width="1" height="1"/><rect x="12" y="16" width="1" height="1"/><rect x="14" y="16" width="1" height="1"/><rect x="15" y="16" width="1" height="1"/><rect x="16" y="16" width="1" height="1"/><rect x="17" y="16" width="1" height="1"/><rect x="18" y="16" width="1" height="1"/><rect x="19" y="16" width="1" height="1"/><rect x="20" y="16" width="1" height="1"/><rect x="21" y="16" width="1" height="1"/><rect x="22" y="16" width="1" height="1"/><rect x="27" y="16" width="1" height="1"/><rect x="28" y="16" width="1" height="1"/><rect x="10" y="17" width="1" height="1"/><rect x="11" y="17" width="1" height="1"/><rect x="12" y="17" width="1" height="1"/><rect x="13" y="17" width="1" height="1"/><rect x="14" y="17" width="1" height="1"/><rect x="15" y="17" width="1" height="1"/><rect x="20" y="17" width="1" height="1"/><rect x="21" y="17" width="1" height="1"/><rect x="22" y="17" width="1" height="1"/><rect x="23" y="17" width="1" height="1"/><rect x="27" y="17" width="1" height="1"/><rect x="28" y="17" width="1" height="1"/><rect x="11" y="18" width="1" height="1"/><rect x="12" y="18" width="1" height="1"/><rect x="13" y="18" width="1" height="1"/><rect x="14" y="18" width="1" height="1"/><rect x="15" y="18" width="1" height="1"/><rect x="21" y="18" width="1" height="1"/><rect x="22" y="18" width="1" height="1"/><rect x="23" y="18" width="1" height="1"/><rect x="24" y="18" width="1" height="1"/><rect x="27" y="18" width="1" height="1"/><rect x="28" y="18" width="1" height="1"/><rect x="12" y="19" width="1" height="1"/><rect x="13" y="19" width="1" height="1"/><rect x="14" y="19" width="1" height="1"/><rect x="15" y="19" width="1" height="1"/><rect x="22" y="19" width="1" height="1"/><rect x="23" y="19" width="1" height="1"/><rect x="24" y="19" width="1" height="1"/><rect x="27" y="19" width="1" height="1"/><rect x="28" y="19" width="1" height="1"/><rect x="13" y="20" width="1" height="1"/><rect x="14" y="20" width="1" height="1"/><rect x="23" y="20" width="1" height="1"/><rect x="24" y="20" width="1" height="1"/><rect x="25" y="20" width="1" height="1"/><rect x="27" y="20" width="1" height="1"/><rect x="28" y="20" width="1" height="1"/><rect x="29" y="20" width="1" height="1"/><rect x="23" y="21" width="1" height="1"/><rect x="24" y="21" width="1" height="1"/><rect x="25" y="21" width="1" height="1"/><rect x="27" y="21" width="1" height="1"/><rect x="28" y="21" width="1" height="1"/><rect x="29" y="21" width="1" height="1"/><rect x="23" y="22" width="1" height="1"/><rect x="24" y="22" width="1" height="1"/><rect x="25" y="22" width="1" height="1"/><rect x="28" y="22" width="1" height="1"/><rect x="29" y="22" width="1" height="1"/><rect x="30" y="22" width="1" height="1"/><rect x="23" y="23" width="1" height="1"/><rect x="24" y="23" width="1" height="1"/><rect x="25" y="23" width="1" height="1"/><rect x="28" y="23" width="1" height="1"/><rect x="29" y="23" width="1" height="1"/><rect x="30" y="23" width="1" height="1"/><rect x="23" y="24" width="1" height="1"/><rect x="24" y="24" width="1" height="1"/><rect x="28" y="24" width="1" height="1"/><rect x="29" y="24" width="1" height="1"/><rect x="30" y="24" width="1" height="1"/><rect x="22" y="25" width="1" height="1"/><rect x="23" y="25" width="1" height="1"/><rect x="24" y="25" width="1" height="1"/><rect x="25" y="25" width="1" height="1"/><rect x="26" y="25" width="1" height="1"/><rect x="28" y="25" width="1" height="1"/><rect x="29" y="25" width="1" height="1"/><rect x="30" y="25" width="1" height="1"/><rect x="22" y="26" width="1" height="1"/><rect x="23" y="26" width="1" height="1"/><rect x="24" y="26" width="1" height="1"/><rect x="25" y="26" width="1" height="1"/><rect x="26" y="26" width="1" height="1"/><rect x="27" y="26" width="1" height="1"/><rect x="28" y="26" width="1" height="1"/><rect x="29" y="26" width="1" height="1"/><rect x="30" y="26" width="1" height="1"/><rect x="26" y="27" width="1" height="1"/><rect x="27" y="27" width="1" height="1"/><rect x="28" y="27" width="1" height="1"/><rect x="29" y="27" width="1" height="1"/><rect x="27" y="28" width="1" height="1"/><rect x="28" y="28" width="1" height="1"/><rect x="29" y="28" width="1" height="1"/><rect x="27" y="29" width="1" height="1"/><rect x="28" y="29" width="1" height="1"/><rect x="29" y="29" width="1" height="1"/><rect x="28" y="30" width="1" height="1"/></svg>
+        <div class="brand">
+          <h1>ASCII Ocean Home</h1>
+          <p>新标签页设置 · 改动会自动保存</p>
+        </div>
+        <div class="lang-switch" role="group" aria-label="设置页语言">
+          <button type="button" data-lang-opt="zh" aria-pressed="true">中</button>
+          <button type="button" data-lang-opt="en" aria-pressed="false">EN</button>
+        </div>
+      </header>
+      <button id="preview" class="preview-fab" type="button">打开新标签页预览<span class="toc-lens preview-lens" aria-hidden="true"></span></button>
+
+      <nav class="toc" aria-label="设置分区">
+        <span>Index</span>
+        <a href="#look">外观</a>
+        <a href="#home">首页</a>
+        <a href="#perf">性能</a>
+        <a href="#ocean">背景鱼群</a>
+        <a href="#dev">开发者选项</a>
+        <a href="#backup">备份</a>
+      </nav>
+
+      <footer class="page-meta" aria-label="关于">
+        <a href="privacy.html" target="_blank" rel="noreferrer">隐私政策</a>
+        <a href="#" id="guide-open" class="meta-link" role="button">使用引导</a>
+        <!-- TODO: 开源后把这段换成仓库地址链接 -->
+        <span class="soon">GitHub 仓库 · 即将开放</span>
+        <hr class="meta-sep" />
+        <a
+          href="https://github.com/stackedlol/ascii-sharks"
+          target="_blank"
+          rel="noreferrer"
+        >ascii-sharks · MIT · drewdi</a>
+        <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">天气数据 · Open-Meteo</a>
+        <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer"
+          >地理编码 © OpenStreetMap contributors</a
+        >
+      </footer>
+
+      <form id="settings">
+        <section id="look">
+          <h2>外观</h2>
+          <p class="note">决定页面的整体观感：明暗、配色、字体，以及切换时的动效。</p>
+          <h3>主题与配色</h3>
+          <div class="row wide">
+            <label for="theme">主题</label>
+            <select id="theme" name="theme">
+              <option value="auto">跟随系统</option>
+              <option value="light">浅色</option>
+              <option value="dark">暗色</option>
+            </select>
+          </div>
+          <p class="note">
+            设为「跟随系统」时，首页右下角按钮可以临时切换明暗，但主题设置仍保持自动；
+            设为浅色/暗色后，按钮由这里固定。
+          </p>
+          <div class="row wide">
+            <label for="show-theme-toggle">显示明暗切换按钮</label>
+            <div class="control"><input id="show-theme-toggle" type="checkbox" /></div>
+          </div>
+          <p class="note">关闭后首页右下角的圆钮隐藏；明暗仍按上面的主题设置与系统设置走。</p>
+          <div class="row wide">
+            <label for="palette">色系</label>
+            <div class="control">
+              <select id="palette" name="palette">
+                <option value="blue">蓝</option>
+                <option value="teal">青</option>
+                <option value="violet">紫</option>
+                <option value="amber">琥珀</option>
+                <option value="green">绿</option>
+                <option value="rose">玫</option>
+                <option value="custom">自定义</option>
+              </select>
+              <div class="color-pop" id="color-pop" hidden>
+                <input id="custom-color" type="color" aria-label="自定义颜色" />
+                <input id="custom-color-hex" type="text" maxlength="7" placeholder="#2f63d0"
+                       spellcheck="false" autocomplete="off" aria-label="颜色代码" />
+                <button type="button" id="custom-color-done">确定</button>
+              </div>
+            </div>
+          </div>
+
+          <h3>字体与语言</h3>
+          <div class="row">
+            <label for="font-pair">英文字体</label>
+            <div class="control">
+              <select id="font-pair" name="fontPair">
+                <option value="default">默认（本机优先）</option>
+                <option value="instrument">Instrument Sans + Literata</option>
+                <option value="inter">Inter + Source Serif 4</option>
+                <option value="public">Public Sans + Newsreader</option>
+                <option value="geist">Geist + Literata</option>
+                <option value="system">系统字体</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <label for="font-chinese">中文字体</label>
+            <div class="control">
+              <select id="font-chinese" name="fontChinese">
+                <option value="auto">默认</option>
+                <option value="harmonyos">HarmonyOS Sans SC</option>
+                <option value="noto">Noto Sans SC / Noto Serif SC</option>
+                <option value="yahei">微软雅黑</option>
+                <option value="simsun">宋体</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <label for="lang-home">主页语言</label>
+            <div class="control">
+              <select id="lang-home" name="langHome">
+                <option value="en">English</option>
+                <option value="zh">中文</option>
+                <option value="auto">自动（跟随浏览器）</option>
+              </select>
+            </div>
+          </div>
+          <p class="note">
+            英文字体决定大标题和界面文字的搭配；中文字体只使用本机已安装的字体，
+            默认依次尝试 HarmonyOS、Noto、微软雅黑。主页语言只作用于新标签页、首次提示和
+            AI placeholder。
+          </p>
+
+          <h3>动效</h3>
+          <div class="anim-block">
+            <div class="anim-head"><span>切换动画</span><small>悬停磁贴可预览 · 点选后保存生效</small></div>
+            <div class="anim-grid" id="switch-anims"></div>
+          </div>
+          <div class="anim-block">
+            <div class="anim-head"><span>小字刷新特效</span><small>刷新后 eyebrow 与 kbd 的出场效果 · 悬停预览</small></div>
+            <div class="anim-grid" id="text-fx"></div>
+          </div>
+
+          <h3>画布</h3>
+          <div class="row wide">
+            <label for="grid">格子边线</label>
+            <div class="control"><input id="grid" name="grid" type="checkbox" /></div>
+          </div>
+          <div class="row wide">
+            <label for="frame-glow">边缘光效</label>
+            <div class="control"><input id="frame-glow" name="frameGlow" type="checkbox" /></div>
+          </div>
+
+          <h3>玻璃</h3>
+          <div class="row">
+            <label for="glass-alpha">UI 透明度</label>
+            <div class="control"><input id="glass-alpha" data-levels="glassAlpha" name="glassAlpha" type="range" min="0" max="1" step="0.01" /></div>
+            <output id="glass-alpha-out" for="glass-alpha"></output>
+          </div>
+          <div class="row">
+            <label for="lens-gain">边缘扭曲</label>
+            <div class="control"><input id="lens-gain" data-levels="lensGain" name="lensGain" type="range" min="0" max="2.5" step="0.05" /></div>
+            <output id="lens-gain-out" for="lens-gain"></output>
+          </div>
+          <p class="note">搜索框、角落按钮与发送键共用此值：设为 0 时，填色、颗粒与中部模糊一并消失，背景完全透出，边缘仍保留液态玻璃的折射与光边。边缘扭曲控制折射的强度，设为 0 即为平整的磨砂表面。</p>
+
+          <div class="adv">
+            <h3 class="adv-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="adv-look">
+              <span>高级 · 精确数值</span>
+              <span class="adv-chev" aria-hidden="true">›</span>
+            </h3>
+            <div class="adv-body" id="adv-look">
+              <h3>精确数值</h3>
+              <p class="note">滑轨会跳到最接近的档位，实际保存的仍是输入的数值。</p>
+              <div id="advanced-look"></div>
+            </div>
+          </div>
+        </section>
+
+        <section id="home">
+          <h2>首页</h2>
+          <p class="note">新标签页上的搜索、搜索历史、AI 与天气。</p>
+          <h3>搜索引擎</h3>
+          <p class="note">把磁贴拖进「当前使用」启用，拖出来关闭；栏内拖动排序；点「当前使用」里的磁贴设为当前搜索引擎。预设和自定义引擎都可以随时开关。</p>
+          <select id="engine" name="engine" hidden></select>
+          <div class="engine-board">
+            <div class="engine-col is-active" data-engine-col="active">
+              <div class="engine-col-head"><span>当前使用</span><small>拖动排序 · 点选启用 · 拖出关闭</small></div>
+              <div class="engine-tiles" id="engine-active"></div>
+            </div>
+            <div class="engine-col" data-engine-col="presets">
+              <div class="engine-col-head"><span>预设</span><small>拖到上面启用</small></div>
+              <div class="engine-tiles" id="engine-presets"></div>
+            </div>
+            <div class="engine-col" data-engine-col="custom">
+              <div class="engine-col-head"><span>自定义</span><small>拖到上面启用</small></div>
+              <div class="engine-tiles" id="engine-custom"></div>
+              <div class="engine-add">
+                <input id="engine-name" type="text" maxlength="24" placeholder="名称，如 知乎" />
+                <input id="engine-url" type="text" maxlength="400" placeholder="https://…/search?q=%s" />
+                <button id="engine-add" type="button">添加</button>
+              </div>
+              <div class="engine-ai">
+                <div class="engine-ai-row">
+                  <input id="engine-ai-name" type="text" maxlength="24" placeholder="不知道网址？输入引擎名，让 AI 找" />
+                  <button id="engine-ai-go" type="button">AI 找网址</button>
+                </div>
+                <div class="engine-ai-result" id="engine-ai-result" hidden></div>
+              </div>
+            </div>
+          </div>
+          <p class="note">网址中的 <code>%s</code> 将替换为搜索词。至少保留一个启用的引擎；自定义引擎可编辑、可删除。</p>
+
+          <h3>搜索历史</h3>
+          <div class="row">
+            <label for="history-limit">显示条数</label>
+            <div class="control"><input id="history-limit" name="historyLimit" type="range" min="0" max="20" step="1" /></div>
+            <output id="history-limit-out" for="history-limit"></output>
+          </div>
+          <div class="row wide">
+            <label for="history-clear">搜索记录</label>
+            <div class="control" style="display:flex;align-items:center;gap:12px">
+              <button id="history-clear" type="button">清空搜索历史</button>
+              <span id="history-count" class="note" style="margin:0"></span>
+            </div>
+          </div>
+          <p class="note">历史只保存在本机浏览器里；清空立即生效，不影响其他设置。</p>
+
+          <h3 id="image-search">以图搜图</h3>
+          <div class="row wide">
+            <label for="image-sogou">启用搜狗识图</label>
+            <div class="control"><input id="image-sogou" type="checkbox" /></div>
+          </div>
+          <div class="row wide">
+            <label for="image-yandex">启用 Yandex 识图</label>
+            <div class="control"><input id="image-yandex" type="checkbox" /></div>
+          </div>
+          <p class="note">
+            两个都默认关闭。开启后，你选择的图片会上传到对应服务商的服务器，由它们识别并把结果页返回给你；
+            扩展本身不保存图片，这些请求由搜狗 / Yandex 各自的服务条款与隐私政策约束。
+          </p>
+          <p class="note">在首页点「以图搜图」时，用的是当前搜索引擎对应的一家：选搜狗走搜狗，选 Yandex 走 Yandex。</p>
+
+          <h3 id="ai">AI 帮搜</h3>
+          <div class="row wide">
+            <label for="show-ai-search">显示 AI 帮搜</label>
+            <div class="control"><input id="show-ai-search" type="checkbox" /></div>
+          </div>
+          <p class="note">关闭后搜索框里不再出现「AI search」，以问号开头的查询也按普通搜索走。</p>
+          <p class="note">
+            搜索框前的 AI 帮搜接口，使用 OpenAI 兼容格式（<code>POST /chat/completions</code>）。
+            key 只保存在扩展自己的 localStorage（<code>ascii-ocean-home:ai-lab</code>），
+            不写进源码、不进入导出包；换 key 后重新打开新标签页即可。
+          </p>
+          <div class="row wide">
+            <label for="ai-provider">服务商</label>
+            <div class="control">
+              <select id="ai-provider">
+                <option value="https://api.deepseek.com">DeepSeek</option>
+                <option value="https://api.openai.com/v1">OpenAI</option>
+                <option value="https://api.moonshot.cn/v1">Moonshot</option>
+                <option value="https://dashscope.aliyuncs.com/compatible-mode/v1">通义千问</option>
+                <option value="https://api.siliconflow.cn/v1">硅基流动</option>
+                <option value="https://openrouter.ai/api/v1">OpenRouter</option>
+                <option value="https://api.groq.com/openai/v1">Groq</option>
+                <option value="https://api.mistral.ai/v1">Mistral</option>
+                <option value="">自定义（手动填下面的 Base URL）</option>
+              </select>
+            </div>
+          </div>
+          <div class="row wide">
+            <label for="ai-base">Base URL</label>
+            <div class="control"><input id="ai-base" class="text-input" type="text" maxlength="200" spellcheck="false" placeholder="https://api.deepseek.com" /></div>
+          </div>
+          <div class="row wide">
+            <label for="ai-model">Model</label>
+            <div class="control">
+              <div class="model-picker" id="ai-model-picker">
+                <input id="ai-model" class="text-input" type="text" maxlength="120" spellcheck="false" autocomplete="off" placeholder="选择或填写模型" />
+                <button id="ai-model-toggle" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="获取模型列表">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+                <ul id="ai-model-menu" class="model-menu" role="listbox" hidden></ul>
+              </div>
+            </div>
+          </div>
+          <div class="row wide">
+            <label for="ai-key">API Key</label>
+            <div class="control"><input id="ai-key" class="text-input" type="password" maxlength="200" autocomplete="off" spellcheck="false" placeholder="sk-…" /></div>
+          </div>
+          <div class="row wide">
+            <label></label>
+            <div class="control" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+              <button id="ai-test" type="button">测试连接</button>
+              <button id="ai-clear" type="button">清除 Key</button>
+              <span id="ai-test-state" class="note" style="margin:0"></span>
+            </div>
+          </div>
+          <div class="row wide">
+            <label></label>
+            <div class="control" style="display:flex;align-items:center;gap:12px">
+              <span id="ai-save-state" class="note" style="margin:0"></span>
+            </div>
+          </div>
+          <p class="note">Base URL 填服务商的根地址即可，具体写法见下方教程。Model 可以点右侧 ▼ 自动拉取，也可以直接填写；留空时用第一个可用模型。</p>
+          <a class="ai-guide" href="deepseek.html" target="_blank" rel="noreferrer">连接 DeepSeek 教程 <span aria-hidden="true">↗</span></a>
+
+          <h3>天气</h3>
+          <div class="row wide">
+            <label for="show-weather">显示天气卡片</label>
+            <div class="control"><input id="show-weather" type="checkbox" /></div>
+          </div>
+          <p class="note">关闭后首页右上角不再显示天气，也不会请求天气服务（IP 定位 / 地理编码 / 预报）。</p>
+          <div class="row wide">
+            <label for="weather-lang">天气语言</label>
+            <div class="control is-compact">
+              <select id="weather-lang" name="weatherLang">
+                <option value="zh">中文</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+          </div>
+          <div class="row wide">
+            <label for="weather-city">天气城市</label>
+            <div class="control"><input id="weather-city" class="text-input" type="text" maxlength="40" placeholder="留空则使用当前城市（基于 IP 定位）" /></div>
+          </div>
+          <p class="note">支持中文或英文城市名（如 大连 / Dalian）；若无法解析该名称，将自动回退至当前城市。</p>
+
+          <div class="adv">
+            <h3 class="adv-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="adv-home">
+              <span>高级 · 提示语</span>
+              <span class="adv-chev" aria-hidden="true">›</span>
+            </h3>
+            <div class="adv-body" id="adv-home">
+              <p class="note">首页的大字提示语。搜索页与收藏夹页互相独立。</p>
+              <h3>搜索页提示语</h3>
+              <div class="row wide">
+                <label for="hint-random">随机播放</label>
+                <div class="control"><input id="hint-random" type="checkbox" /></div>
+              </div>
+              <div class="hint-list" id="hint-list"></div>
+              <div class="hint-add">
+                <input id="hint-new" type="text" maxlength="60" placeholder="输入自定义提示语" />
+                <button type="button" id="hint-add">添加</button>
+              </div>
+              <p class="note">
+                内置提示语不可删除，仅可取消勾选；自定义提示语可随时删除。
+                勾选多条时将在其中随机选取一句；仅勾选一条时则固定使用该句。
+              </p>
+              <h3>收藏夹提示语</h3>
+              <div class="row wide">
+                <label for="quick-hint-random">随机播放</label>
+                <div class="control"><input id="quick-hint-random" type="checkbox" /></div>
+              </div>
+              <div class="hint-list" id="quick-hint-list"></div>
+              <div class="hint-add">
+                <input id="quick-hint-new" type="text" maxlength="60" placeholder="输入自定义提示语" />
+                <button type="button" id="quick-hint-add">添加</button>
+              </div>
+              <p class="note">
+                用于收藏夹模式上方的大字。内置提示语仅可取消勾选，自定义提示语可删除；
+                勾选多条时随机选取一句，全部取消时回退为 “Where to?”。
+              </p>
+            </div>
+          </div>
+        </section>
+
+                <section id="perf">
+          <h2>性能</h2>
+          <p class="note">决定 ASCII 网格的精细度和背景渲染频率：格子越小越清晰，帧率越高越流畅，也越吃性能。</p>
+          <div class="row wide">
+            <label>性能预设</label>
+            <div class="control quality-presets">
+              <button type="button" data-quality="performance">性能</button>
+              <button type="button" data-quality="balanced">均衡</button>
+              <button type="button" data-quality="detailed">精细</button>
+            </div>
+          </div>
+          <p class="note">性能 = 格子 12 / 30fps；均衡 = 10 / 30fps；精细 = 8 / 30fps。大屏建议性能或均衡。</p>
+
+          <div class="adv">
+            <h3 class="adv-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="adv-perf">
+              <span>高级 · 格子大小 / 帧率</span>
+              <span class="adv-chev" aria-hidden="true">›</span>
+            </h3>
+            <div class="adv-body" id="adv-perf">
+              <h3>画布</h3>
+              <div class="row">
+                <label for="cell">格子宽度</label>
+                <div class="control"><input id="cell" name="cell" type="range" min="5" max="14" step="1" /></div>
+                <output id="cell-out" for="cell"></output>
+              </div>
+              <h3>渲染</h3>
+              <div class="row">
+                <label for="fps">动画帧率</label>
+                <div class="control"><input id="fps" data-levels="fps" name="fps" type="range" min="0" max="2" step="1" /></div>
+                <output id="fps-out" for="fps"></output>
+              </div>
+              <p class="note">仅影响背景海洋的渲染频率，模拟本身始终以 60Hz 运行：30 更省电，60 更流畅。格子越小越精细，也越吃性能。</p>
+            </div>
+          </div>
+        </section>
+
+        <section id="ocean">
+          <h2>背景鱼群</h2>
+          <p class="note">背景里的鲨鱼数量、速度与渲染负担。</p>
+          <h3>鲨鱼</h3>
+          <div class="row">
+            <label for="speed">速度倍率</label>
+            <div class="control"><input id="speed" data-levels="speed" name="speed" type="range" min="0.4" max="2.5" step="0.01" /></div>
+            <output id="speed-out" for="speed"></output>
+          </div>
+          <p class="note">鲨鱼游动的整体快慢；不影响模拟本身的更新频率。</p>
+
+          <div class="row">
+            <label for="volume">屏幕体量</label>
+            <div class="control"><input id="volume" name="volume" type="range" min="6" max="40" step="1" /></div>
+            <output id="volume-out" for="volume"></output>
+          </div>
+          <p class="note">画面能容纳的总体量预算。不同物种、不同生命阶段的鲨鱼占用的体量不同，所以实际条数会跟着变化。</p>
+
+          <div class="row wide">
+            <label for="avoid">交叠避让</label>
+            <select id="avoid" name="avoid">
+              <option value="0">关闭</option>
+              <option value="1">只避身体（推荐）</option>
+              <option value="2">身体 + 鳍（更松）</option>
+            </select>
+          </div>
+          <p class="note">鲨鱼靠近时是否主动错开：只避身体更自然，身体 + 鳍会留出更大间距。</p>
+
+          <div class="adv">
+            <h3 class="adv-toggle" role="button" tabindex="0" aria-expanded="false" aria-controls="adv-ocean">
+              <span>高级 · 细节 / 精确数值 / 物种权重</span>
+              <span class="adv-chev" aria-hidden="true">›</span>
+            </h3>
+            <div class="adv-body" id="adv-ocean">
+              <h3>细节</h3>
+              <div class="row">
+                <label for="alpha">边缘透明度</label>
+                <div class="control"><input id="alpha" data-levels="alpha" name="alpha" type="range" min="0" max="1" step="0.01" /></div>
+                <output id="alpha-out" for="alpha"></output>
+              </div>
+              <div class="row">
+                <label for="shark">基准大小</label>
+                <div class="control"><input id="shark" data-levels="shark" name="shark" type="range" min="0.2" max="0.8" step="0.01" /></div>
+                <output id="shark-out" for="shark"></output>
+              </div>
+              <div class="row">
+                <label for="leave">离场概率</label>
+                <div class="control"><input id="leave" data-levels="leave" name="leave" type="range" min="0" max="1" step="0.05" /></div>
+                <output id="leave-out" for="leave"></output>
+              </div>
+              <div class="row">
+                <label for="same">同物种上限</label>
+                <div class="control"><input id="same" name="same" type="range" min="1" max="5" step="1" /></div>
+                <output id="same-out" for="same"></output>
+              </div>
+              <p class="note">边缘透明度：靠近页面四边的鲨鱼逐渐淡出，中心区域保持不透明；基准大小决定单条鲨鱼的体量，离场概率控制游出画面的频率，同物种上限限制同一物种同时在场的条数。</p>
+
+              <h3>精确数值</h3>
+              <p class="note">上文部分参数已归纳为具名档位；此处可直接输入精确数值。滑轨会跳到最接近的档位，实际保存的仍是输入的数值。</p>
+              <div id="advanced-ocean"></div>
+
+              <h3>物种与阶段</h3>
+              <p class="note">权重为相对值，设为 0 表示不出现；每组权重之和须大于 0。物种一行的小图为该物种成体姿态，仅作识别参考；悬停缩略图可看其直线游动。鱿鱼与水母暂不上场，因此不在列表中显示。</p>
+              <div class="weights" id="stages"></div>
+              <div class="weights" id="species"></div>
+            </div>
+          </div>
+        </section>
+
+                <section id="dev">
+          <h2>开发者选项</h2>
+          <p class="note">调试用选项，普通使用不需要动。种子全部由你自己填，没有预设。</p>
+          <div class="row wide">
+            <label for="show-seed">显示 seed 框</label>
+            <div class="control"><input id="show-seed" type="checkbox" /></div>
+          </div>
+          <p class="note">打开后首页右下角出现 seed 输入框，回车按该种子重新开海；关闭则完全隐藏。</p>
+          <div class="row wide">
+            <label for="seed-fixed">固定种子</label>
+            <div class="control"><input id="seed-fixed" class="text-input" type="text" maxlength="40" placeholder="留空 = 每次随机" /></div>
+          </div>
+          <p class="note">填了之后，每次打开新标签页都用这颗种子；URL 上显式的 <code>?seed=</code> 仍然优先。</p>
+          <h3>已保存的种子</h3>
+          <div class="seed-saved" id="seed-saved"></div>
+          <div class="engine-add seed-add">
+            <input id="seed-new" type="text" maxlength="40" placeholder="填一个种子，点添加保存" />
+            <button id="seed-add" type="button">添加</button>
+          </div>
+          <p class="note">点种子会写入「固定种子」；× 只删除保存项，不会改动当前种子。</p>
+        </section>
+
+        <section id="backup">
+          <h2>数据与备份</h2>
+          <p class="note">
+            导出/导入只包含外观、首页与背景鱼群设置，不包含 AI API Key；导入会覆盖当前设置。
+            恢复默认只重置本页设置，不会清除搜索历史。
+          </p>
+          <div class="actions" id="backup-actions">
+            <button type="button" id="reset">恢复默认</button>
+            <button type="button" id="settings-export">导出设置</button>
+            <button type="button" id="settings-import">导入设置</button>
+            <input id="settings-import-file" type="file" accept="application/json,.json" hidden />
+            <span id="status"></span>
+          </div>
+          <div class="actions" id="wipe-actions" style="margin-top:14px">
+            <button type="button" id="wipe" class="is-danger">清除全部本地数据</button>
+            <span id="wipe-state" class="note" style="margin:0"></span>
+          </div>
+          <p class="note">连同设置、搜索历史、天气缓存、首次引导状态和 AI Key 一起删除，无法恢复；只清本扩展自己的存储，不碰其他网站。</p>
+        </section>
+      </form>
+    </main>
+    <script type="module" src="./options.ts"></script>
+  </body>
+</html>

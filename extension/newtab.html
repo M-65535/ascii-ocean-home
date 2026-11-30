@@ -1,0 +1,3502 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>新标签页</title>
+    <link rel="stylesheet" href="./fonts/fonts.css" />
+    <link rel="stylesheet" href="./ai.css" />
+    <script src="./theme.js?v=2"></script>
+    <style>
+      :root {
+        --font-sans: "ASCII Sans", "ASCII Sans Fallback", "HarmonyOS Sans SC", "Noto Sans SC", system-ui, "Microsoft YaHei", sans-serif;
+        --font-serif: "ASCII Serif", "ASCII Serif Fallback", "Noto Serif SC", Georgia, serif;
+        color-scheme: light dark;
+        --paper: #f2f6fb;
+        --ink: #1d1c1a;
+        --muted: rgba(29, 28, 26, 0.52);
+        --hair: rgba(29, 28, 26, 0.1);
+        --glass-rgb: 226 237 250;
+        --glass-deep-rgb: 196 217 243;
+        --glass-a: 0.03;
+        --button-rgb: 255 255 255;
+        --button-a: 0.18;
+        /* glass-a / button-a are also written inline by theme.js; these are
+           fallbacks so the calc()-based lens never becomes invalid. */
+        --rim-line: rgba(185, 212, 245, 0.8);
+        --shadow: rgba(30, 35, 45, 0.1);
+        --edge: 242, 246, 251;
+        --veil: #ffffff;
+        --glow: 122, 158, 255;
+        --sel: #2f63d0;
+        /* 右下角开关里太阳的主体色：用浅色主题的强调色，不随暗色改浅 */
+        --switch-sun: #2f63d0;
+        /* switch 白天背景用的色系浅色/深色玻璃底（与 --glass-rgb 同源） */
+        --switch-bg: 226 237 250;
+        --switch-bg-deep: 196 217 243;
+        --spec: rgba(225, 240, 255, 0.95);
+      }
+      html.dark {
+        --paper: #000;
+        --ink: #e8e3da;
+        --muted: rgba(232, 227, 218, 0.52);
+        --hair: rgba(232, 227, 218, 0.12);
+        --glass-rgb: 36 40 46;
+        --glass-deep-rgb: 22 26 32;
+        --glass-a: 0.03;
+        --button-rgb: 30 30 30;
+        --button-a: 0.18;
+        --rim-line: rgba(170, 200, 240, 0.28);
+        --shadow: rgba(0, 0, 0, 0.55);
+        --edge: 0, 0, 0;
+        --veil: #000000;
+        --glow: 122, 158, 255;
+        --sel: #a8c4ff;
+        --spec: rgba(200, 220, 245, 0.5);
+      }
+      /* ── 色系 ─────────────────────────────────────────────────────────────
+         换的是整族色：玻璃填色、描边、光晕、选中色、高光。纸色/墨色保持不变，
+         所以文字对比度和整体的中性底不会跟着变。默认「蓝」不写属性。 */
+      body, button, input, select, textarea { font-family: var(--font-sans); }
+
+      :root[data-palette="teal"] {
+        --glass-rgb: 220 244 242; --glass-deep-rgb: 186 226 224;
+        --rim-line: rgba(178, 224, 220, 0.8);
+        --glow: 110, 214, 208; --sel: #147f7a; --switch-sun: #147f7a; --switch-bg: 220 244 242; --switch-bg-deep: 186 226 224; --spec: rgba(214, 246, 244, 0.95);
+      }
+      html.dark[data-palette="teal"] {
+        --glass-rgb: 30 46 46; --glass-deep-rgb: 18 30 30;
+        --rim-line: rgba(160, 220, 214, 0.26);
+        --glow: 110, 214, 208; --sel: #8fe4dd; --spec: rgba(200, 240, 238, 0.45);
+      }
+      :root[data-palette="violet"] {
+        --glass-rgb: 236 232 252; --glass-deep-rgb: 212 202 242;
+        --rim-line: rgba(210, 198, 246, 0.8);
+        --glow: 168, 140, 255; --sel: #6a45c9; --switch-sun: #6a45c9; --switch-bg: 236 232 252; --switch-bg-deep: 212 202 242; --spec: rgba(238, 232, 255, 0.95);
+      }
+      html.dark[data-palette="violet"] {
+        --glass-rgb: 40 34 56; --glass-deep-rgb: 26 20 38;
+        --rim-line: rgba(200, 186, 246, 0.26);
+        --glow: 168, 140, 255; --sel: #c3b1ff; --spec: rgba(226, 218, 255, 0.45);
+      }
+      :root[data-palette="amber"] {
+        --glass-rgb: 250 240 226; --glass-deep-rgb: 243 224 195;
+        --rim-line: rgba(240, 220, 190, 0.85);
+        --glow: 240, 186, 120; --sel: #a86a17; --switch-sun: #a86a17; --switch-bg: 250 240 226; --switch-bg-deep: 243 224 195; --spec: rgba(255, 244, 228, 0.95);
+      }
+      html.dark[data-palette="amber"] {
+        --glass-rgb: 48 40 30; --glass-deep-rgb: 32 26 18;
+        --rim-line: rgba(240, 214, 176, 0.24);
+        --glow: 240, 186, 120; --sel: #f2c079; --spec: rgba(250, 232, 206, 0.45);
+      }
+      :root[data-palette="green"] {
+        --glass-rgb: 226 246 232; --glass-deep-rgb: 198 232 208;
+        --rim-line: rgba(190, 230, 200, 0.8);
+        --glow: 132, 212, 150; --sel: #2c7a45; --switch-sun: #2c7a45; --switch-bg: 226 246 232; --switch-bg-deep: 198 232 208; --spec: rgba(226, 250, 232, 0.95);
+      }
+      html.dark[data-palette="green"] {
+        --glass-rgb: 30 44 34; --glass-deep-rgb: 18 30 22;
+        --rim-line: rgba(176, 224, 188, 0.24);
+        --glow: 132, 212, 150; --sel: #93e0a8; --spec: rgba(210, 246, 218, 0.45);
+      }
+      :root[data-palette="rose"] {
+        --glass-rgb: 252 228 236; --glass-deep-rgb: 244 202 216;
+        --rim-line: rgba(246, 208, 220, 0.8);
+        --glow: 246, 150, 180; --sel: #b03a63; --switch-sun: #b03a63; --switch-bg: 252 228 236; --switch-bg-deep: 244 202 216; --spec: rgba(255, 236, 242, 0.95);
+      }
+      html.dark[data-palette="rose"] {
+        --glass-rgb: 48 32 40; --glass-deep-rgb: 32 20 26;
+        --rim-line: rgba(246, 206, 220, 0.24);
+        --glow: 246, 150, 180; --sel: #ffa9c4; --spec: rgba(255, 224, 234, 0.45);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: var(--paper);
+      }
+      canvas {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        font-family: "Geist Mono", ui-monospace, Menlo, monospace;
+        /* 第一帧画完才淡入（引擎加 .is-ready）。淡入的起点是透明，
+           透出的是同色底纸，所以看起来是海面自己浮出来。 */
+        opacity: 0;
+        transition: opacity 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+      }
+      canvas.is-ready {
+        opacity: 1;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        canvas { transition: none; }
+      }
+
+      /*
+       * Theme crossfade: a 1× snapshot of the ocean is laid over the live canvas
+       * while both themes swap, then faded out. It sits above the ocean but below
+       * the frame/UI, so the background changes gradually without dimming the
+       * controls.
+       */
+      .theme-fade {
+        position: fixed;
+        inset: 0;
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        z-index: 2;
+        pointer-events: none;
+        opacity: 1;
+        transition: opacity 600ms linear;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .theme-fade { transition-duration: 120ms; }
+      }
+
+      /* 快照每帧变透明度时，背滤会反复重算整屏并出现矩形/条纹；这 0.6s
+         内暂时用半透明填充，玻璃的模糊看不出差别，但过渡和按键都更稳。 */
+      html.theme-fading * {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+      }
+
+      /*
+       * The frame is a cheap pure-CSS gradient: page colour at the very edge,
+       * fading inward. Four layers (one per side) give a narrow rectangular
+       * border without a full-screen backdrop blur — the live blur looked good
+       * but re-blurred the whole canvas every frame and was too expensive.
+       */
+      .frame {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        background:
+          linear-gradient(
+              to bottom,
+              rgb(var(--edge)) 0%,
+              rgba(var(--edge), 0.86) 8%,
+              rgba(var(--edge), 0) 100%
+            )
+            top left / 100% min(10vh, 100px) no-repeat,
+          linear-gradient(
+              to top,
+              rgb(var(--edge)) 0%,
+              rgba(var(--edge), 0.86) 8%,
+              rgba(var(--edge), 0) 100%
+            )
+            bottom left / 100% min(10vh, 100px) no-repeat,
+          linear-gradient(
+              to right,
+              rgb(var(--edge)) 0%,
+              rgba(var(--edge), 0.86) 8%,
+              rgba(var(--edge), 0) 100%
+            )
+            top left / min(8vw, 120px) 100% no-repeat,
+          linear-gradient(
+              to left,
+              rgb(var(--edge)) 0%,
+              rgba(var(--edge), 0.86) 8%,
+              rgba(var(--edge), 0) 100%
+            )
+            top right / min(8vw, 120px) 100% no-repeat;
+      }
+
+      /*
+       * Glowing frame: the composer's blue rim and bloom, wrapped around the
+       * viewport instead of a card. It sits above the paper band but below the
+       * refresh veil, so the whole background whitens together.
+       */
+      .frame-glow {
+        position: fixed;
+        inset: 0;
+        z-index: 1;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 300ms ease;
+        box-shadow:
+          inset 0 0 0 1px var(--rim-line),
+          inset 0 0 4px rgba(var(--glow), 0.3),
+          inset 0 0 70px rgba(var(--glow), 0.18),
+          inset 0 0 180px rgba(var(--glow), 0.07),
+          inset 0 1px 0 rgba(255, 255, 255, 0.7);
+      }
+      html.frame-glow-on .frame-glow {
+        opacity: 1;
+      }
+      html.dark .frame-glow {
+        box-shadow:
+          inset 0 0 0 1px var(--rim-line),
+          inset 0 0 4px rgba(var(--glow), 0.34),
+          inset 0 0 70px rgba(var(--glow), 0.18),
+          inset 0 0 180px rgba(var(--glow), 0.06);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .frame-glow {
+          transition: none;
+        }
+      }
+
+      /* Full-page white (black in dark mode) veil used by the refresh
+         transition; the reseed happens while this is fully opaque. */
+      .refresh-mask-defs {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .refresh-veil {
+        position: fixed;
+        inset: 0;
+        /* Below the UI (stage z3, corners z5): the refresh sheet whitens the
+           OCEAN only. The search field and the corner keys stay visible on top
+           of it while the water is being reseeded. */
+        z-index: 2;
+        background: var(--veil);
+        /* SVG mask: white outside a rounded-rect hole, black inside. The hole
+           shrinks to the centre and grows back; the SVG blur softens the rim. */
+        -webkit-mask: url(#refresh-mask);
+        mask: url(#refresh-mask);
+        pointer-events: none;
+        /* 默认完全不可见。遮罩要等 SVG 的 mask 元素算好才生效，首帧那一下
+           如果漏掉渲染，这层就会整屏铺开——暗色主题下就是一屏黑。 */
+        opacity: 0;
+      }
+      .refresh-veil.is-active {
+        pointer-events: auto;
+        opacity: 1;
+      }
+      .ui {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px;
+        pointer-events: none;
+      }
+      .corner {
+        position: fixed;
+        top: 22px;
+        left: 22px;
+        z-index: 5;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        pointer-events: none;
+      }
+      /* 左上角按键和右下角明暗开关共用同一套玻璃按键外观。 */
+      .corner button,
+      .mode-switch-btn {
+        display: grid;
+        place-items: center;
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        border: 1px solid var(--rim-line);
+        border-radius: 11px;
+        /* Exactly the composer recipe, with --button-a standing in for
+           --glass-a: same fill stops, same glow ring, same alpha-driven
+           frost. The only difference is the radius/padding. */
+        background:
+          linear-gradient(
+            180deg,
+            rgb(var(--glass-rgb) / var(--button-a)),
+            rgb(var(--glass-deep-rgb) / calc(var(--button-a) * 0.4))
+          );
+        color: var(--muted);
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.12),
+          0 0 30px rgba(var(--glow), 0.24),
+          0 12px 30px rgba(30, 35, 45, 0.12),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          inset 0 0 14px rgba(200, 225, 255, 0.08);
+        -webkit-backdrop-filter:
+          blur(calc(var(--button-a) * 163.64px))
+          saturate(calc(1 + var(--button-a) * 2.273))
+          brightness(calc(1 + var(--button-a) * 0.545))
+          contrast(calc(1 - var(--button-a) * 0.227))
+          var(--glass-lens, blur(0px));
+        backdrop-filter:
+          blur(calc(var(--button-a) * 163.64px))
+          saturate(calc(1 + var(--button-a) * 2.273))
+          brightness(calc(1 + var(--button-a) * 0.545))
+          contrast(calc(1 - var(--button-a) * 0.227))
+          var(--glass-lens, blur(0px));
+        pointer-events: auto;
+        cursor: pointer;
+        transition:
+          color 160ms ease,
+          background 160ms ease,
+          transform 160ms ease;
+      }
+      .corner button:hover,
+      .mode-switch-btn:hover {
+        color: var(--ink);
+        background:
+          linear-gradient(
+            180deg,
+            rgb(var(--glass-rgb) / min(1, calc(var(--button-a) + 0.16))),
+            rgb(var(--glass-deep-rgb) / min(1, calc(var(--button-a) * 0.6 + 0.06)))
+          );
+        transform: translateY(-1px);
+      }
+      .corner button:active,
+      .mode-switch-btn:active {
+        transform: translateY(1px) scale(0.92);
+        transition-duration: 70ms;
+      }
+      .mode-switch-btn:disabled,
+      .mode-switch-btn:disabled:hover,
+      .mode-switch-btn:disabled:active {
+        opacity: 0.55;
+        cursor: default;
+        transform: none;
+      }
+      .corner svg {
+        width: 17px;
+        height: 17px;
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+      .corner button.is-refreshing {
+        pointer-events: none;
+      }
+      html.dark .corner button,
+      html.dark .mode-switch-btn {
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.14),
+          0 0 30px rgba(var(--glow), 0.2),
+          0 12px 30px rgba(0, 0, 0, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.14),
+          inset 0 0 14px rgba(200, 225, 255, 0.06);
+      }
+      html.dark .corner button:hover,
+      html.dark .mode-switch-btn:hover {
+        background:
+          linear-gradient(
+            180deg,
+            rgb(var(--glass-rgb) / min(1, calc(var(--button-a) + 0.16))),
+            rgb(var(--glass-deep-rgb) / min(1, calc(var(--button-a) * 0.6 + 0.06)))
+          );
+      }
+      /* ── 右下角明暗开关 ────────────────────────────────────────────────
+         外观就是左上角那颗 36×36 玻璃按键（上面的共用规则），离视口右边 /
+         下边各 22px。画布铺在边框盒上，只画点阵图标和沿轮廓游走的边缘光；
+         按键本身的填色、描边、投影、背滤全部交给 CSS。 */
+      /* 平时缩在右边只露 14px 的边，悬停 / 键盘聚焦才滑出来；
+         离开后先等 320ms（缓冲）再收回，收回用轻微回弹的曲线，不会硬停。 */
+      .mode-switch {
+        position: fixed;
+        right: 0;
+        bottom: 22px;
+        z-index: 6;
+        pointer-events: none;
+        transform: translateX(calc(100% - 14px));
+        transition: transform 520ms cubic-bezier(0.32, 1.24, 0.58, 1) 320ms;
+        will-change: transform;
+      }
+      /* 只有「键盘聚焦」算展开理由：鼠标点一下虽然会留焦点，但不该把按钮
+         一直钉在外面；焦点移走（失焦）就收回。 */
+      .mode-switch:hover,
+      .mode-switch:has(.mode-switch-btn:focus-visible) {
+        transform: translateX(-22px);
+        transition: transform 320ms cubic-bezier(0.22, 0.9, 0.3, 1) 0ms;
+      }
+      /* 展开后按钮右缘离屏幕 22px；这块透明区域也接悬停，光标才不会掉出去导致抖动 */
+      .mode-switch::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        right: -22px;
+        width: 22px;
+        pointer-events: auto;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .mode-switch,
+        .mode-switch:hover,
+        .mode-switch:has(.mode-switch-btn:focus-visible) {
+          transition-duration: 140ms;
+          transition-delay: 0ms;
+        }
+      }
+      .mode-switch-btn {
+        position: relative;
+        margin: 0;
+        appearance: none;
+        -webkit-appearance: none;
+        touch-action: manipulation;
+        /* 长方形开关：白天河豚、夜里魔鬼鱼。圆角 17 要和 buildEdge 的 radius 一致 */
+        width: 104px;
+        height: 56px;
+        border-radius: 17px;
+      }
+      /* The page's global canvas rule (fixed, 100vw, opacity 0 until ready)
+         must not touch this one. inset:-1px 让画布正好盖住 1px 边框。 */
+      .mode-switch canvas {
+        position: absolute;
+        inset: -1px;
+        display: block;
+        width: 104px;
+        height: 56px;
+        opacity: 1;
+        transition: none;
+        pointer-events: none;
+      }
+      .mode-switch-btn:focus { outline: none; }
+      .mode-switch-btn:focus-visible {
+        outline: 2px solid var(--sel);
+        outline-offset: 2px;
+      }
+      .mode-switch-sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      /* Top-right weather: icon + temperature, same glass as the corner keys. */
+      .weather {
+        position: absolute;
+        top: 22px;
+        right: 22px;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        /* Collapsed width is measured from the content once the reading
+           arrives; this base keeps the pre-load state from being loose. */
+        width: 150px;
+        height: 36px;
+        padding: 0 16px 0 10px;
+        border: 1px solid var(--rim-line);
+        border-radius: 11px;
+        /* Composer recipe, --button-a in place of --glass-a. */
+        background:
+          linear-gradient(
+            180deg,
+            rgb(var(--glass-rgb) / var(--button-a)),
+            rgb(var(--glass-deep-rgb) / calc(var(--button-a) * 0.4))
+          );
+        color: var(--muted);
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.12),
+          0 0 30px rgba(var(--glow), 0.24),
+          0 12px 30px var(--shadow),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          inset 0 0 14px rgba(200, 225, 255, 0.08);
+        -webkit-backdrop-filter:
+          blur(calc(var(--button-a) * 163.64px))
+          saturate(calc(1 + var(--button-a) * 2.273))
+          brightness(calc(1 + var(--button-a) * 0.545))
+          contrast(calc(1 - var(--button-a) * 0.227))
+          var(--glass-lens, blur(0px));
+        backdrop-filter:
+          blur(calc(var(--button-a) * 163.64px))
+          saturate(calc(1 + var(--button-a) * 2.273))
+          brightness(calc(1 + var(--button-a) * 0.545))
+          contrast(calc(1 - var(--button-a) * 0.227))
+          var(--glass-lens, blur(0px));
+        font-family: var(--font-serif);
+        font-size: 13px;
+        letter-spacing: 0.02em;
+        pointer-events: auto;
+        overflow: hidden;
+        opacity: 0;
+        transform: translateY(-4px);
+        transition:
+          opacity 260ms ease,
+          transform 260ms ease;
+      }
+      .weather.is-ready {
+        opacity: 1;
+        transform: none;
+      }
+      /* 加载中 / 加载失败也要有可见的落点，不能整个消失 */
+      .weather.is-loading,
+      .weather.is-error {
+        opacity: 1;
+        transform: none;
+      }
+      .weather.is-loading .weather-icon {
+        animation: weather-pulse 1.6s ease-in-out infinite;
+      }
+      @keyframes weather-pulse {
+        50% { opacity: 0.35; }
+      }
+      .weather.is-error {
+        cursor: pointer;
+      }
+      .weather-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        height: 34px;
+        flex: none;
+      }
+      .weather-detail {
+        flex: 1;
+        min-height: 0;
+        margin-top: 2px;
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+        font-size: 10.5px;
+        line-height: 1.4;
+        color: var(--muted);
+        opacity: 0;
+        transform: translateY(4px);
+      }
+      .wx-now {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      /* 首次使用前的同意：同意前不发任何定位请求。 */
+      .weather.is-consent .wx-now,
+      .weather.is-consent .wx-block,
+      .weather.is-consent.is-open .wx-foot {
+        display: none;
+      }
+      .wx-consent {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .wx-consent[hidden] {
+        display: none;
+      }
+      .wx-consent-text {
+        margin: 0;
+        font-size: 12px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      .wx-consent-actions {
+        display: flex;
+        gap: 8px;
+      }
+      .wx-consent-actions button {
+        font: inherit;
+        font-size: 12px;
+        padding: 5px 12px;
+        border-radius: 8px;
+        border: 1px solid var(--rim-line);
+        background: rgb(var(--glass-rgb) / 0.5);
+        color: var(--muted);
+        cursor: pointer;
+      }
+      .wx-consent-actions button:hover {
+        color: inherit;
+      }
+      #wx-consent-yes {
+        color: var(--ink);
+      }
+      .wx-block {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .wx-block[hidden] {
+        display: none;
+      }
+      /* 数据来源署名：CC-BY 4.0 要求在数据展示处署名。收进卡片右下角的 i 里，
+         悬停 / 键盘聚焦 / 点击时展开，界面平时保持干净。 */
+      /* 排在温度右边，顶到卡片最右侧。 */
+      .wx-foot {
+        position: relative;
+        display: none;
+        align-items: center;
+        margin-left: 2px;
+      }
+      /* 只在展开时存在：否则会挤进收起态的宽度测量。 */
+      .weather.is-open .wx-foot {
+        display: flex;
+      }
+      .wx-info {
+        display: grid;
+        place-items: center;
+        width: 14px;
+        height: 14px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: rgb(var(--glass-rgb) / 0.55);
+        -webkit-backdrop-filter: blur(6px);
+        backdrop-filter: blur(6px);
+        color: var(--muted);
+        /* 平时藏起来，卡片展开（悬停）时才出现，避免一个小图标常驻在数据上。 */
+        opacity: 0;
+        cursor: pointer;
+        transition: opacity 160ms ease;
+      }
+      .weather.is-open .wx-info,
+      .wx-info:focus-visible {
+        opacity: 0.55;
+      }
+      .wx-info svg {
+        width: 12px;
+        height: 12px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.3;
+        stroke-linecap: round;
+      }
+      .wx-foot:hover .wx-info,
+      .wx-info:focus-visible {
+        opacity: 1;
+      }
+      .wx-credit {
+        position: absolute;
+        right: 0;
+        top: 30px;
+        width: 186px;
+        padding: 8px 10px;
+        border: 1px solid var(--rim-line);
+        border-radius: 10px;
+        background: rgb(var(--glass-rgb) / 0.88);
+        -webkit-backdrop-filter: blur(18px) saturate(1.7);
+        backdrop-filter: blur(18px) saturate(1.7);
+        box-shadow: 0 8px 22px var(--shadow);
+        font-size: 11px;
+        line-height: 1.5;
+        color: var(--muted);
+        text-align: left;
+        opacity: 0;
+        transform: translateY(4px);
+        pointer-events: none;
+        transition:
+          opacity 160ms ease,
+          transform 160ms ease;
+      }
+      .wx-foot:hover .wx-credit,
+      .wx-foot:focus-within .wx-credit,
+      .wx-credit.is-open {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+      }
+      .wx-credit a {
+        color: inherit;
+        text-decoration: none;
+        border-bottom: 1px solid color-mix(in srgb, currentColor 35%, transparent);
+      }
+      .wx-credit a:hover {
+        border-bottom-color: currentColor;
+      }
+      .wx-title {
+        font-size: 11px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        opacity: 0.85;
+      }
+      .wx-hours {
+        display: grid;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 2px;
+      }
+      .wx-hour {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 2px;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .wx-hour small {
+        font-size: 11px;
+        color: var(--muted);
+        letter-spacing: 0.02em;
+        font-variant-numeric: normal;
+      }
+      .wx-hour svg,
+      .wx-day svg {
+        display: block;
+        width: 14px;
+        height: 14px;
+      }
+      .wx-days {
+        display: flex;
+        flex-direction: column;
+      }
+      .wx-day {
+        display: grid;
+        grid-template-columns: 38px 16px 1fr auto;
+        align-items: center;
+        gap: 8px;
+        padding: 1px 0;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .wx-day .wx-dow {
+        color: var(--muted);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .wx-day .wx-lo {
+        color: var(--muted);
+      }
+      .wx-day svg {
+        width: 13px;
+        height: 13px;
+        opacity: 0.9;
+      }
+      .weather-icon {
+        display: grid;
+        place-items: center;
+        color: var(--ink);
+      }
+      .weather-icon svg {
+        display: block;
+        width: 18px;
+        height: 18px;
+      }
+      .weather-city {
+        font-family: var(--font-serif);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        white-space: nowrap;
+        max-width: 116px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .weather-city:empty {
+        display: none;
+      }
+      .weather-temp {
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      html.dark .weather {
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.14),
+          0 0 30px rgba(var(--glow), 0.2),
+          0 12px 30px rgba(0, 0, 0, 0.45),
+          inset 0 1px 0 rgba(255, 255, 255, 0.14),
+          inset 0 0 14px rgba(200, 225, 255, 0.06);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .weather,
+        .weather-detail {
+          transition: none;
+        }
+        .weather.is-loading .weather-icon {
+          animation: none;
+        }
+      }
+      /* ── battlefield ( ?bare=1 ) ─────────────────────────────────────────
+         Grid and animals only: the title, the field, the corner keys, the
+         weather pill and the frame all step aside, leaving one species switch. */
+      html.bare .ui,
+      html.bare .stage,
+      html.bare .frame,
+      html.bare .frame-glow,
+      html.bare .refresh-veil {
+        display: none;
+      }
+      .species-bar {
+        position: fixed;
+        left: 50%;
+        bottom: 22px;
+        transform: translateX(-50%);
+        z-index: 40;
+        display: none;
+        align-items: center;
+        gap: 1px;
+        max-width: calc(100vw - 32px);
+        overflow-x: auto;
+        scrollbar-width: none;
+        padding: 6px;
+        border: 1px solid var(--rim-line);
+        border-radius: 16px;
+        background:
+          linear-gradient(
+            180deg,
+            rgb(var(--glass-rgb) / var(--button-a)),
+            rgb(var(--glass-deep-rgb) / calc(var(--button-a) * 0.4))
+          );
+        color: var(--muted);
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.12),
+          0 0 30px rgba(var(--glow), 0.24),
+          0 12px 30px var(--shadow),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          inset 0 0 14px rgba(200, 225, 255, 0.08);
+        -webkit-backdrop-filter:
+          blur(calc(var(--button-a) * 163.64px))
+          saturate(calc(1 + var(--button-a) * 2.273))
+          brightness(calc(1 + var(--button-a) * 0.545))
+          contrast(calc(1 - var(--button-a) * 0.227))
+          var(--glass-lens, blur(0px));
+        backdrop-filter:
+          blur(calc(var(--button-a) * 163.64px))
+          saturate(calc(1 + var(--button-a) * 2.273))
+          brightness(calc(1 + var(--button-a) * 0.545))
+          contrast(calc(1 - var(--button-a) * 0.227))
+          var(--glass-lens, blur(0px));
+        font-family: var(--font-serif);
+      }
+      .species-bar::-webkit-scrollbar { display: none; }
+      html.bare .species-bar { display: flex; }
+      .species-bar button {
+        flex: none;
+        appearance: none;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        padding: 6px 9px;
+        border-radius: 10px;
+        font: inherit;
+        font-size: 12px;
+        letter-spacing: 0.04em;
+        color: var(--muted);
+        transition: color 140ms ease, background 140ms ease;
+      }
+      .species-bar button:hover {
+        color: var(--ink);
+        background: rgba(255, 255, 255, 0.42);
+      }
+      .species-bar button[aria-pressed="true"] {
+        color: var(--sel);
+        font-weight: 600;
+      }
+      .species-bar button.is-all {
+        color: var(--ink);
+      }
+
+      /* 种子：不填时缩成圆角方块，聚焦或有内容才拉长 */
+      .seed-dock {
+        position: fixed;
+        left: 22px;
+        bottom: 22px;
+        z-index: 5;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      /* 有种子时才淡入的刷新键 */
+      .seed-go {
+        width: 36px; height: 36px; padding: 0;
+        display: grid; place-items: center;
+        border: 1px solid var(--rim-line); border-radius: 11px;
+        background: linear-gradient(
+          180deg,
+          rgb(var(--glass-rgb) / var(--button-a)),
+          rgb(var(--glass-deep-rgb) / calc(var(--button-a) * 0.4))
+        );
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.12),
+          0 12px 30px rgba(30, 35, 45, 0.12),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        color: var(--muted);
+        cursor: pointer;
+        opacity: 0;
+        transform: scale(0.84);
+        pointer-events: none;
+        transition:
+          opacity 200ms ease,
+          transform 240ms cubic-bezier(0.22, 0.61, 0.36, 1),
+          color 160ms ease;
+      }
+      .seed-dock.is-wide .seed-go {
+        opacity: 1;
+        transform: scale(1);
+        pointer-events: auto;
+      }
+      .seed-go:hover { color: var(--ink); }
+      .seed-go svg { width: 17px; height: 17px; }
+      /* 宽度过渡放在外层容器上，并且由它负责裁剪：
+         input 自身对 placeholder 的裁剪不可靠，用它包一层才稳。 */
+      .seed-clip {
+        display: block;
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        overflow: hidden;
+        /* 和天气胶囊同一条弹簧曲线（展开 440 / 收起 340，这里取 420 折中） */
+        transition: width 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .seed-dock.is-wide .seed-clip,
+      .seed-clip:has(.seed:focus) {
+        width: 132px;
+      }
+      .seed-dock .seed {
+        display: block;
+        width: 100%; height: 100%; padding: 0; box-sizing: border-box;
+        border: 1px solid var(--rim-line); border-radius: 11px;
+        background: linear-gradient(
+          180deg,
+          rgb(var(--glass-rgb) / var(--button-a)),
+          rgb(var(--glass-deep-rgb) / calc(var(--button-a) * 0.4))
+        );
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.12),
+          0 12px 30px rgba(30, 35, 45, 0.12),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        color: var(--muted);
+        font-family: var(--font-serif);
+        font-size: 12.5px; letter-spacing: 0.02em; text-align: center;
+        outline: none;
+        /* 光标和选区都不走浏览器默认色，跟界面同一套光 */
+        caret-color: rgba(var(--glow), 0.95);
+        transition: padding 420ms cubic-bezier(0.34, 1.56, 0.64, 1),
+                    color 160ms ease, border-color 160ms ease;
+      }
+      .seed-dock.is-wide .seed,
+      .seed-clip:has(.seed:focus) .seed {
+        padding: 0 10px;
+      }
+      /* 收起的方块只有 36px，占位字单独收小一点，避免被裁掉最后一笔 */
+      .seed-dock .seed::placeholder {
+        color: var(--muted);
+        opacity: 0.55;
+        font-size: 10.5px;
+        letter-spacing: 0;
+      }
+      .seed-dock .seed::selection {
+        background: rgba(var(--glow), 0.35);
+        color: var(--ink);
+      }
+      .seed-dock .seed:focus {
+        color: var(--ink);
+        border-color: rgba(var(--glow), 0.65);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .seed-clip, .seed-dock .seed { transition: none; }
+      }
+
+      .stage {
+        /* Optical centre, not geometric: lift the whole block a little so the
+           field sits where the eye expects the middle. */
+        margin-top: -7vh;
+        margin-inline: auto;
+        width: min(760px, 88vw);
+        text-align: center;
+        transform: translateY(-4vh);
+      }
+      .eyebrow {
+        margin: 0 0 10px;
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--muted);
+        text-shadow: 0 1px 10px var(--paper);
+      }
+      /* AI 模式：eyebrow 后面追加一个衬线小字「with AI」。
+         行宽先长出来，原文字被挤着左移，随后字样淡入。 */
+      .eyebrow-row {
+        display: flex;
+        align-items: baseline;
+        justify-content: center;
+        margin: 0 0 10px;
+      }
+      .eyebrow-row .eyebrow { margin: 0; }
+      .eyebrow-ai {
+        display: inline-block;
+        overflow: hidden;
+        white-space: pre;
+        max-width: 0;
+        opacity: 0;
+        /* 和 eyebrow 完全同一套排版：无衬线、11px、500、0.22em、全大写 */
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.22em;
+        text-transform: uppercase;
+        color: var(--sel);
+        text-shadow: 0 1px 10px var(--paper);
+        /* 显隐交给 ai.js 按当前小字特效驱动，这里只负责把行宽让出来。
+           退出时延迟 0.36s 再收窄，让字号先按特效退完。 */
+        transition: max-width 0.5s cubic-bezier(0.22, 0.61, 0.36, 1) 0.36s;
+      }
+      #eyebrow.is-ai-small ~ .eyebrow-ai {
+        max-width: 10em;
+        transition: max-width 0.5s cubic-bezier(0.22, 0.61, 0.36, 1);
+      }
+      .hint {
+        margin: 0 0 28px;
+        font-family: var(--font-serif);
+        font-size: clamp(28px, 2.6vw, 38px);
+        font-weight: 300;
+        line-height: 1.12;
+        letter-spacing: -0.012em;
+        color: var(--ink);
+        text-shadow:
+          0 1px 14px var(--paper),
+          0 0 34px var(--paper);
+      }
+      /* 首次打开 / F5：首帧不显示大小字，等脚本逐步出现 */
+      html.booting .hint,
+      html.booting .eyebrow,
+      html.booting .kbd { opacity: 0; }
+
+      /* 打字机：幽灵层先占住整句宽度，真实文字绝对定位从左往右长，
+         这样每多一个字都不会把整行左右推来推去。 */
+      .hint-inner { position: relative; display: inline-block; }
+      .hint-ghost { visibility: hidden; white-space: pre; }
+      .hint-type { position: absolute; left: 0; top: 0; white-space: pre; }
+      .hint-type.is-typing::after,
+      .hint-type.is-done::after {
+        content: "";
+        display: inline-block;
+        width: 2px;
+        height: 0.8em;
+        margin-left: 3px;
+        vertical-align: -0.05em;
+        background: currentColor;
+        opacity: 0.6;
+        animation: hint-caret 820ms steps(1) infinite;
+      }
+      @keyframes hint-caret { 50% { opacity: 0; } }
+      /* 打完字：光标再闪两下（820ms × 2）再消失 */
+      .hint-type.is-done::after {
+        animation: hint-caret-out 1640ms steps(1) forwards;
+      }
+      @keyframes hint-caret-out {
+        0% { opacity: 0.6; }
+        25% { opacity: 0; }
+        50% { opacity: 0.6; }
+        75% { opacity: 0; }
+        100% { opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hint-type.is-typing::after,
+        .hint-type.is-done::after { animation: none; }
+      }
+
+      /* AI 帮搜：大字黑 → 焕彩扫入（固定靶场参数：色系 / 快 0.8s / 延迟 0 / 棱镜前沿 / 光效开） */
+      .hint-ai-fx,
+      .hint-ai-edge {
+        position: absolute;
+        left: 0;
+        top: 0;
+        white-space: pre;
+        pointer-events: none;
+        font: inherit;
+        letter-spacing: inherit;
+        line-height: inherit;
+        color: transparent;
+        -webkit-text-fill-color: transparent;
+        -webkit-background-clip: text;
+        background-clip: text;
+      }
+      .hint-ai-fx {
+        z-index: 2;
+        background-image: linear-gradient(100deg,
+          var(--sel),
+          hsl(from var(--sel) calc(h + 28) s l),
+          color-mix(in srgb, hsl(from var(--sel) calc(h + 56) s l) 65%, #ffffff),
+          hsl(from var(--sel) calc(h - 28) s l),
+          var(--sel));
+        background-size: 300% 100%;
+        animation: hint-ai-slide 5s linear infinite;
+        filter:
+          drop-shadow(0 0 4px rgba(var(--glow), 0.35))
+          drop-shadow(0 0 14px rgba(var(--glow), 0.18));
+        -webkit-mask-image: linear-gradient(100deg, #000 0 45%, transparent 55% 100%);
+        mask-image: linear-gradient(100deg, #000 0 45%, transparent 55% 100%);
+        -webkit-mask-size: 200% 100%;
+        mask-size: 200% 100%;
+        -webkit-mask-position: 100% 50%;
+        mask-position: 100% 50%;
+        transition:
+          -webkit-mask-position 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+          mask-position 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .hint-ai-edge {
+        z-index: 3;
+        opacity: 0;
+        background-image: linear-gradient(90deg,
+          rgba(255, 255, 255, 0) 0%, #ffffff 50%, rgba(255, 255, 255, 0) 100%);
+        -webkit-mask-image: linear-gradient(100deg, transparent 0 40%, #000 50%, transparent 60% 100%);
+        mask-image: linear-gradient(100deg, transparent 0 40%, #000 50%, transparent 60% 100%);
+        -webkit-mask-size: 200% 100%;
+        mask-size: 200% 100%;
+        -webkit-mask-position: 100% 50%;
+        mask-position: 100% 50%;
+        filter:
+          drop-shadow(-1.5px 0 rgba(0, 229, 255, 0.9))
+          drop-shadow(1.5px 0 rgba(255, 62, 165, 0.9))
+          drop-shadow(0 0 8px rgba(var(--glow), 0.6))
+          drop-shadow(0 0 4px rgba(var(--glow), 0.45));
+        transition:
+          opacity 180ms ease,
+          -webkit-mask-position 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+          mask-position 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .hint.is-ai-hint { text-shadow: none; }
+      .hint.is-ai-hint .hint-ai-fx {
+        -webkit-mask-position: 0% 50%;
+        mask-position: 0% 50%;
+      }
+      .hint.is-ai-hint .hint-ai-edge {
+        opacity: 1;
+        -webkit-mask-position: 0% 50%;
+        mask-position: 0% 50%;
+        animation: hint-ai-edge-fade 0.92s linear forwards;
+      }
+      @keyframes hint-ai-slide {
+        from { background-position: 0% 50%; }
+        to { background-position: 300% 50%; }
+      }
+      @keyframes hint-ai-edge-fade {
+        0%, 99% { opacity: 1; }
+        100% { opacity: 0; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .hint-ai-fx { animation: none; }
+        .hint.is-ai-hint .hint-ai-edge { opacity: 0; animation: none; }
+      }
+
+      /* AI composer proportions, used as a search field. */
+      /* 面板和搜索框共用同一套玻璃配方：填色、描边、内高光、颗粒都一样 */
+      .composer,
+      .image-panel {
+        position: relative;
+        isolation: isolate;
+        pointer-events: auto;
+        width: 100%;
+        padding: 12px 12px 10px 20px;
+        /* 0 = the fill is gone; the rim/lens take over so the box still reads
+           as a piece of glass rather than an empty hole. glass-k fades every
+           white film (grain, sheen, specular) out with the fill, so 0 really
+           means "see straight through". */
+        /* dark 下低透明度只剩 ~5px 模糊，ASCII 鲨鱼的横条会透出来；这里给
+           暗色面板一个 14% 的磨砂下限（0 仍完全透明），填色、模糊、颗粒
+           一起走 --panel-a，光看 fill 不会出现「清晰横条 + 很淡的玻璃」。 */
+        --panel-a: var(--glass-a);
+        --lens: clamp(0, calc((0.2 - var(--panel-a)) * 5), 1);
+        --glass-k: clamp(0, calc(var(--panel-a) * 4.545), 1);
+        border: 1px solid var(--rim-line);
+        border-radius: 28px;
+        /* Uniform translucent tint; the acrylic grain lives on ::after so it
+           can fade out with --glass-k and leave the centre clear at 0. */
+        background: linear-gradient(
+          180deg,
+          rgb(var(--glass-rgb) / var(--panel-a)),
+          rgb(var(--glass-deep-rgb) / calc(var(--panel-a) * 0.4))
+        );
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.12),
+          0 0 30px rgba(var(--glow), 0.24),
+          0 calc(18px + 6px * var(--lens)) calc(50px + 22px * var(--lens))
+            rgba(30, 35, 45, calc(0.1 + 0.05 * var(--lens))),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          inset 0 0 calc(14px + 12px * var(--lens))
+            rgba(200, 225, 255, calc(0.03 + 0.08 * var(--lens)));
+        /* The frosted panel is part of the fill: fade it to a no-op at 0 so
+           the background shows through unblurred, not as a milk-white sheet.
+           0.22 reproduces the old look exactly (36px / 1.5 / 1.12 / 0.95). */
+        -webkit-backdrop-filter:
+          blur(calc(var(--panel-a) * 163.64px))
+          saturate(calc(1 + var(--panel-a) * 2.273))
+          brightness(calc(1 + var(--panel-a) * 0.545))
+          contrast(calc(1 - var(--panel-a) * 0.227));
+        backdrop-filter:
+          blur(calc(var(--panel-a) * 163.64px))
+          saturate(calc(1 + var(--panel-a) * 2.273))
+          brightness(calc(1 + var(--panel-a) * 0.545))
+          contrast(calc(1 - var(--panel-a) * 0.227));
+        text-align: left;
+        transition:
+          border-color 180ms ease,
+          box-shadow 180ms ease,
+          transform 180ms ease;
+      }
+      /* Single-colour specular line along the top edge. */
+      .composer::before,
+      .image-panel::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: 3;
+        background:
+          linear-gradient(180deg, rgba(255, 255, 255, 0.4) 0%, transparent 30%),
+          linear-gradient(90deg, transparent 8%, var(--spec) 50%, transparent 92%);
+        background-size:
+          100% 100%,
+          100% 1px;
+        background-repeat: no-repeat;
+        opacity: var(--glass-k);
+        transition: opacity 180ms ease;
+      }
+      /* Acrylic grain + cool inner sheen, like light caught under the glass.
+         Both are white films, so they fade out with the fill. */
+      .composer::after,
+      .image-panel::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: 2;
+        background:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E")
+            0 0 / 160px 160px repeat,
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.2) 0%,
+            transparent 38%,
+            rgba(200, 225, 255, 0.07) 100%
+          );
+        opacity: var(--glass-k);
+        transition: opacity 180ms ease;
+      }
+      .composer-wrap {
+        position: relative;
+      }
+
+      /* AI 模式：边框外面的过渡色光晕，随 AI 开关淡入淡出 */
+      @property --halo-angle {
+        syntax: "<angle>";
+        inherits: false;
+        initial-value: 0deg;
+      }
+      .composer-halo {
+        position: absolute;
+        inset: -16px;
+        z-index: 0;
+        padding: 16px;
+        border-radius: 44px;
+        pointer-events: none;
+        opacity: 0;
+        background: conic-gradient(
+          from var(--halo-angle),
+          transparent 0deg,
+          color-mix(in srgb, var(--sel) 72%, transparent) 70deg,
+          transparent 140deg,
+          rgba(255, 255, 255, 0.9) 190deg,
+          transparent 250deg,
+          color-mix(in srgb, var(--sel) 60%, transparent) 310deg,
+          transparent 360deg
+        );
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        mask-composite: exclude;
+        filter: blur(13px) saturate(1.25);
+        transition: opacity 420ms ease;
+      }
+      .composer-wrap.is-ai[data-halo] .composer-halo {
+        opacity: 0.9;
+        animation: halo-flow 6s linear infinite;
+      }
+      @keyframes halo-flow {
+        to { --halo-angle: 360deg; }
+      }
+
+      /* 光晕表现形式（靶场切换；默认不设 data-halo = 当前厚环） */
+      .composer-wrap.is-ai[data-halo="thin"] .composer-halo {
+        inset: -6px;
+        padding: 6px;
+        border-radius: 34px;
+        opacity: 0.55;
+        filter: blur(5px) saturate(1.1);
+        background: conic-gradient(
+          from var(--halo-angle),
+          transparent 0deg,
+          color-mix(in srgb, var(--sel) 65%, transparent) 80deg,
+          transparent 160deg,
+          rgba(255, 255, 255, 0.75) 200deg,
+          transparent 260deg,
+          color-mix(in srgb, var(--sel) 55%, transparent) 320deg,
+          transparent 360deg
+        );
+        animation: halo-flow 9s linear infinite;
+      }
+      .composer-wrap.is-ai[data-halo="breathe"] .composer-halo {
+        inset: -10px;
+        padding: 10px;
+        border-radius: 38px;
+        opacity: 0.3;
+        filter: blur(12px) saturate(1.15);
+        background: radial-gradient(
+          ellipse at 50% 50%,
+          transparent 42%,
+          color-mix(in srgb, var(--sel) 55%, transparent) 70%,
+          transparent 100%
+        );
+        animation: halo-breathe 4.2s ease-in-out infinite;
+      }
+      @keyframes halo-breathe {
+        0%, 100% { opacity: 0.18; }
+        50% { opacity: 0.5; }
+      }
+      .composer-wrap.is-ai[data-halo="comet"] .composer-halo {
+        inset: -10px;
+        padding: 10px;
+        border-radius: 38px;
+        opacity: 0.7;
+        filter: blur(8px) saturate(1.25);
+        background: conic-gradient(
+          from var(--halo-angle),
+          transparent 0deg,
+          transparent 250deg,
+          color-mix(in srgb, var(--sel) 50%, transparent) 285deg,
+          var(--sel) 315deg,
+          #ffffff 325deg,
+          var(--sel) 335deg,
+          transparent 360deg
+        );
+        animation: halo-flow 3.8s linear infinite;
+      }
+      .composer-wrap.is-ai[data-halo="chromatic"] .composer-halo {
+        inset: -10px;
+        padding: 10px;
+        border-radius: 38px;
+        opacity: 0.45;
+        filter: blur(10px) saturate(1.3);
+        background: conic-gradient(
+          from var(--halo-angle),
+          transparent 0deg,
+          color-mix(in srgb, hsl(from var(--sel) calc(h + 40) s l) 55%, transparent) 70deg,
+          transparent 130deg,
+          color-mix(in srgb, var(--sel) 50%, transparent) 210deg,
+          transparent 280deg,
+          rgba(255, 255, 255, 0.35) 330deg,
+          transparent 360deg
+        );
+        animation: halo-flow 8s linear infinite;
+      }
+      .composer-wrap[data-halo="none"] .composer-halo { display: none; }
+
+      /* AI 模式：霓虹灯管。和大字焕彩同一节奏——0.8s、同一条贝塞尔曲线，
+         开 AI 时一起亮起，取消时一起退回，不会一先一后。 */
+      @property --neon-angle {
+        syntax: "<angle>";
+        inherits: false;
+        initial-value: 0deg;
+      }
+      .composer-neon {
+        position: absolute;
+        inset: -1px;
+        z-index: 0;
+        border-radius: 29px;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .composer-wrap.is-ai .composer-neon { opacity: 1; }
+      /* 外圈光晕：四层衰减，带灯管式不规则闪烁 */
+      .composer-neon::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        box-shadow:
+          0 0 8px rgba(var(--glow), 0.4),
+          0 0 24px rgba(var(--glow), 0.28),
+          0 0 56px rgba(var(--glow), 0.16),
+          0 0 96px rgba(var(--glow), 0.08);
+        animation: composer-neon-flicker 5.2s linear infinite;
+      }
+      /* 绕边巡游的亮弧：环带整体在框外，模糊后只剩溢散的光 */
+      .composer-neon::after {
+        content: "";
+        position: absolute;
+        inset: -4px;
+        padding: 4px;
+        border-radius: 33px;
+        background: conic-gradient(
+          from var(--neon-angle),
+          transparent 0deg 300deg,
+          rgba(255, 255, 255, 0.9) 328deg,
+          rgba(var(--glow), 0.95) 344deg,
+          transparent 358deg 360deg
+        );
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        mask-composite: exclude;
+        filter: blur(4px) drop-shadow(0 0 8px rgba(var(--glow), 0.8));
+        animation: composer-neon-arc 2.8s linear infinite;
+      }
+      @keyframes composer-neon-arc {
+        to { --neon-angle: 360deg; }
+      }
+      @keyframes composer-neon-flicker {
+        0%, 16%, 19%, 58%, 61%, 100% { opacity: 0.82; }
+        17%, 18% { opacity: 0.42; }
+        59%, 60% { opacity: 0.55; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .composer-neon::before,
+        .composer-neon::after { animation: none; }
+      }
+
+      /* AI 模式：eyebrow / kbd 一并染成强调色，和焕彩、霓虹同节奏。
+         kbd 同时挂着 .search-only，那条 transition 会整条覆盖单类规则，
+         所以这里用 .kbd.search-only 提高优先级，只补 color 一项。 */
+      #eyebrow,
+      .kbd {
+        transition: color 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .kbd.search-only {
+        transition:
+          color 0.8s cubic-bezier(0.4, 0, 0.2, 1),
+          opacity var(--switch-fade) ease,
+          transform var(--switch-move) cubic-bezier(0.22, 0.61, 0.36, 1),
+          filter var(--switch-move) ease;
+      }
+      #eyebrow.is-ai-small,
+      .kbd.is-ai-small {
+        color: var(--sel);
+      }
+      /* 解码完成后：逐字轻微起伏，和大字焕彩一起保持在 AI 状态 */
+      #eyebrow.is-ai-wave .ai-char,
+      .kbd.is-ai-wave .ai-char,
+      .eyebrow-ai.is-ai-wave .ai-char {
+        display: inline-block;
+        animation: small-wave 2.4s ease-in-out infinite;
+        /* --wave-shift 让后接上的 with AI 对齐 eyebrow 已经走过的相位 */
+        animation-delay: calc(var(--i) * 55ms + var(--wave-shift, 0ms));
+      }
+      @keyframes small-wave {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-2px); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #eyebrow.is-ai-wave .ai-char,
+        .kbd.is-ai-wave .ai-char,
+        .eyebrow-ai.is-ai-wave .ai-char { animation: none; }
+      }
+
+      /* ── 收藏夹模式 ─────────────────────────────────────────────────────
+         与搜索框同宽、同材质的玻璃卡片；4 列磁贴，条目多时卡片内部滚动。 */
+      /* 搜索 / 收藏夹的图标交接（靶场 A 案）：旧的向左倒 90° 缩进去，
+         新的从右侧转回来。两枚图标叠在同一个 17px 盒子里。
+         状态由 aria-pressed 驱动——JS 在点击瞬间就改它，图标立刻响应；
+         html.quick 要等小字退场后才切换，不能拿来驱动图标。 */
+      #mode-toggle .toggle-icons { position: relative; width: 17px; height: 17px; }
+      #mode-toggle .toggle-icons svg {
+        position: absolute; inset: 0;
+        transition:
+          opacity 170ms ease,
+          transform 280ms cubic-bezier(0.34, 1.35, 0.64, 1);
+      }
+      #mode-toggle .icon-bookmark { opacity: 1; transform: rotate(0deg) scale(1); }
+      #mode-toggle .icon-search { opacity: 0; transform: rotate(-90deg) scale(0.72); }
+      #mode-toggle[aria-pressed="true"] .icon-bookmark { opacity: 0; transform: rotate(90deg) scale(0.72); }
+      #mode-toggle[aria-pressed="true"] .icon-search { opacity: 1; transform: rotate(0deg) scale(1); }
+      /* 设置键：悬停时齿轮转 60°，离开自己转回去（靶场 H 案）。
+         transform-box: fill-box 由 .corner svg 统一提供，旋转绕字形中心。 */
+      #open-settings .gear {
+        transition: transform 560ms cubic-bezier(0.34, 1.3, 0.64, 1);
+      }
+      #open-settings:hover .gear,
+      #open-settings:focus-visible .gear { transform: rotate(60deg); }
+      @media (prefers-reduced-motion: reduce) {
+        #mode-toggle .toggle-icons svg,
+        #open-settings .gear { transition: none; }
+      }
+
+      /* 搜索 / 收藏夹切换。只保留四种：缩放模糊、3D 翻转、VT 交叉淡化、VT 共享元素。
+         3D 保持靶场速度（520ms）；其余三种放慢：scale 320/420ms、VT 520ms、morph 620ms。
+         隐藏一侧只降 opacity + pointer-events，焦点隔离交给 JS 的 inert。 */
+      html { --switch-fade: 320ms; --switch-move: 420ms; }
+      html[data-switch="scale"] { --switch-fade: 320ms; --switch-move: 420ms; }
+      html[data-switch="flip"] { --switch-fade: 520ms; --switch-move: 520ms; }
+      .search-only {
+        transition: opacity var(--switch-fade) ease,
+          transform var(--switch-move) cubic-bezier(.22, .61, .36, 1),
+          filter var(--switch-move) ease;
+      }
+      html.quick .search-only {
+        opacity: 0;
+        transform: translateY(-8px) scale(0.99);
+        pointer-events: none;
+      }
+      /* 搜索框的描边与光晕必须单独过渡：.search-only 的 transition 会整条覆盖
+         .composer 那条（两者同为单类，而它排在文件后面），hover/focus 的
+         「强调档」就成了瞬间点亮。这里把这两项补回来，切换动画的时长不变。
+         节奏：描边先到，光晕跟着，玻璃边光最后收住。 */
+      .composer.search-only {
+        transition:
+          border-color 320ms cubic-bezier(0.22, 0.61, 0.36, 1),
+          box-shadow 420ms cubic-bezier(0.22, 0.61, 0.36, 1),
+          opacity var(--switch-fade) ease,
+          transform var(--switch-move) cubic-bezier(0.22, 0.61, 0.36, 1),
+          filter var(--switch-move) ease;
+      }
+
+      .quick-panel {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 2;
+        width: 100%;
+        opacity: 0;
+        transform: translateY(10px) scale(0.985);
+        pointer-events: none;
+        transition: opacity var(--switch-fade) ease,
+          transform var(--switch-move) cubic-bezier(.22, .61, .36, 1),
+          filter var(--switch-move) ease,
+          clip-path var(--switch-move) cubic-bezier(.22, .61, .36, 1);
+        padding: 14px;
+        border: 1px solid var(--rim-line);
+        border-radius: 28px;
+        background: linear-gradient(
+          180deg,
+          rgb(var(--glass-rgb) / var(--glass-a)),
+          rgb(var(--glass-deep-rgb) / calc(var(--glass-a) * 0.4))
+        );
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.12),
+          0 0 30px rgba(var(--glow), 0.24),
+          0 18px 50px var(--shadow),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        -webkit-backdrop-filter:
+          blur(calc(var(--panel-a) * 163.64px))
+          saturate(calc(1 + var(--panel-a) * 2.273))
+          brightness(calc(1 + var(--panel-a) * 0.545))
+          contrast(calc(1 - var(--panel-a) * 0.227));
+        backdrop-filter:
+          blur(calc(var(--panel-a) * 163.64px))
+          saturate(calc(1 + var(--panel-a) * 2.273))
+          brightness(calc(1 + var(--panel-a) * 0.545))
+          contrast(calc(1 - var(--panel-a) * 0.227));
+      }
+      html.quick .quick-panel {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+      }
+
+      /* 缩放模糊：旧面板放大虚化，新面板从 96% 清晰放大 */
+      html[data-switch="scale"].quick .search-only {
+        opacity: 0;
+        transform: scale(1.04);
+        filter: blur(10px);
+      }
+      html[data-switch="scale"] .quick-panel {
+        opacity: 0;
+        transform: scale(0.96);
+        filter: blur(10px);
+      }
+      html[data-switch="scale"].quick .quick-panel {
+        opacity: 1;
+        transform: none;
+        filter: none;
+      }
+
+      /* 3D 翻转：保持靶场速度 */
+      html[data-switch="flip"] .composer-wrap { perspective: 1300px; }
+      html[data-switch="flip"] .search-only,
+      html[data-switch="flip"] .quick-panel { backface-visibility: hidden; }
+      html[data-switch="flip"].quick .search-only {
+        opacity: 0;
+        transform: rotateY(-90deg);
+      }
+      html[data-switch="flip"] .quick-panel {
+        opacity: 0;
+        transform: rotateY(90deg);
+      }
+      html[data-switch="flip"].quick .quick-panel {
+        opacity: 1;
+        transform: rotateY(0deg);
+      }
+
+      /* VT：过渡交给浏览器，面板本身不做 CSS 过渡 */
+      html[data-switch="vt"] .search-only,
+      html[data-switch="vt"] .quick-panel,
+      html[data-switch="vt-morph"] .search-only,
+      html[data-switch="vt-morph"] .quick-panel {
+        transition: none !important;
+      }
+
+      /* View Transitions 时长（放慢版） */
+      html[data-switch="vt"]::view-transition-old(root),
+      html[data-switch="vt"]::view-transition-new(root) {
+        animation-duration: 520ms;
+      }
+      html[data-switch="vt-morph"]::view-transition-group(mode-card) {
+        animation-duration: 620ms;
+        animation-timing-function: cubic-bezier(.22, .61, .36, 1);
+      }
+      html[data-switch="vt-morph"]::view-transition-old(root),
+      html[data-switch="vt-morph"]::view-transition-new(root) {
+        animation-duration: 420ms;
+      }
+      html[data-switch="vt-morph"] .composer.is-mode-active,
+      html[data-switch="vt-morph"] .quick-panel.is-mode-active {
+        view-transition-name: mode-card;
+      }
+
+      .quick-panel:focus { outline: none; }
+
+      /* 正方形磁贴，固定 96px；最多露三排，多出来的用滚轮滚，滚动条隐藏 */
+      .quick-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, 96px);
+        justify-content: center;
+        gap: 4px;
+        max-height: calc(3 * 96px + 2 * 4px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+      }
+      .quick-grid::-webkit-scrollbar { display: none; }
+
+      /* ── 可滑动提示：还剩多少没露出来 ──────────────────────────────────
+         三处隐藏滚动条（快捷面板 / 历史 / 物种条）共用同一枚小胶囊。
+         文案用英文，和页面其余控件一致；数字是「没完整露出来」的条数。 */
+      .more-count {
+        font-family: var(--font-sans);
+        font-size: 11px;
+        letter-spacing: 0.02em;
+        line-height: 1.4;
+        color: var(--muted);
+        padding: 3px 8px;
+        border-radius: 999px;
+        border: 1px solid var(--rim-line);
+        background: rgba(var(--glass-rgb) / 0.72);
+        box-shadow: 0 2px 8px var(--shadow);
+        white-space: nowrap;
+      }
+      .more-count[hidden] { display: none !important; }
+      /* 历史：接在滚动列表下方，自己占一条底边，不压行 */
+      .history-count {
+        align-self: flex-end;
+        margin: 2px 2px 0;
+        position: relative;
+        z-index: 2;
+      }
+      /* 快捷面板：接在网格下方，右对齐 */
+      .quick-count {
+        width: max-content;
+        margin: 6px 0 0 auto;
+        position: relative;
+      }
+      /* 物种条：悬浮在横条右上方，不参与横向滚动 */
+      .species-count {
+        position: fixed;
+        z-index: 41;
+        display: none;
+      }
+      html.bare .species-count { display: block; }
+
+      /* 磁贴与它的编辑/删除键是兄弟：button 里不能再套 button */
+      .quick-cell {
+        position: relative;
+        display: flex;
+        width: 96px;
+        height: 96px;
+        min-width: 0;
+      }
+      /* 拖拽排序：被拖的那格留在网格里当占位框，真正跟手的是固定定位的克隆件。
+         其余磁贴用 FLIP（JS 里量前后位置）平移让位，不打断网格布局。 */
+      .quick-cell.is-dragging { opacity: 0.32; }
+      .quick-cell.is-dragging::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: 14px;
+        /* 用淡色填充而不是虚线：虚线是「添加」键的语汇，别让人以为多了一个空位 */
+        background: rgba(var(--glow), 0.08);
+        box-shadow: inset 0 0 0 1px rgba(var(--glow), 0.22);
+        pointer-events: none;
+      }
+      .quick-cell.is-dragging .quick-actions { display: none; }
+      html.is-quick-dragging,
+      html.is-quick-dragging * { cursor: grabbing !important; user-select: none !important; }
+      .quick-ghost {
+        position: fixed;
+        z-index: 80;
+        margin: 0;
+        pointer-events: none;
+        border-radius: 14px;
+        border-color: var(--rim-line) !important;
+        background: rgb(var(--glass-rgb) / 0.92) !important;
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.18),
+          0 22px 48px rgba(30, 35, 45, 0.28);
+        transform-origin: center;
+        transition: none !important;
+      }
+      /* 头像里的 <img> 会触发浏览器原生的拖图，抢走 pointer 拖拽 */
+      .quick-tile img { -webkit-user-drag: none; user-select: none; }
+      .quick-tile {
+        position: relative;
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-width: 0;
+        width: 100%;
+        height: 100%;
+        padding: 8px 6px;
+        border: 1px solid transparent;
+        border-radius: 14px;
+        background: transparent;
+        color: var(--ink);
+        cursor: pointer;
+        text-align: left;
+        font: inherit;
+        transition: background 140ms ease, border-color 140ms ease, transform 90ms ease;
+      }
+      .quick-tile:hover, .quick-tile:focus-visible {
+        background: rgba(255, 255, 255, 0.5);
+        border-color: var(--rim-line);
+      }
+      .quick-tile:active { transform: scale(0.97); }
+      html.dark .quick-tile:hover, html.dark .quick-tile:focus-visible {
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .quick-avatar {
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex: none;
+        width: 44px;
+        height: 44px;
+        overflow: hidden;
+        border-radius: 14px;
+        font-size: 18px;
+        font-weight: 600;
+        background: linear-gradient(180deg, hsl(var(--h) 62% 97%), hsl(var(--h) 46% 91%));
+        color: hsl(var(--h) 45% 40%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          inset 0 -1px 0 rgba(255, 255, 255, 0.35),
+          0 1px 3px rgba(30, 45, 70, 0.06);
+      }
+      .quick-icon {
+        display: none;
+        width: 32px;
+        height: 32px;
+        border-radius: 7px;
+        object-fit: contain;
+        opacity: 0.95;
+        filter: drop-shadow(0 1px 1px rgba(30, 45, 70, 0.12));
+      }
+      .quick-avatar.has-icon .quick-icon { display: block; }
+      .quick-avatar.has-icon .quick-letter { display: none; }
+      html.dark .quick-avatar {
+        background: linear-gradient(180deg, hsl(var(--h) 30% 30%), hsl(var(--h) 26% 22%));
+        color: hsl(var(--h) 45% 80%);
+        box-shadow:
+          inset 0 1px 0 rgba(255, 255, 255, 0.12),
+          0 1px 3px rgba(0, 0, 0, 0.35);
+      }
+      .quick-name {
+        max-width: 100%;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        text-align: center;
+        font-size: 12px;
+      }
+      .quick-actions {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        display: flex;
+        gap: 2px;
+        opacity: 0;
+        pointer-events: none; /* 看不见的时候也不能被点到（触屏上尤其重要） */
+        transition: opacity 120ms ease;
+      }
+      .quick-cell:hover .quick-actions,
+      .quick-cell:focus-within .quick-actions {
+        opacity: 1;
+        pointer-events: auto;
+      }
+      /* 没有 hover 的设备（触屏/笔）直接常显，否则第一次点按会命中隐藏的删除键 */
+      @media (hover: none) {
+        .quick-actions { opacity: 1; pointer-events: auto; }
+      }
+      .quick-actions button {
+        display: grid;
+        place-items: center;
+        width: 22px;
+        height: 22px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.9);
+        color: var(--muted);
+        cursor: pointer;
+        font-size: 12px;
+        line-height: 1;
+        transition: transform 90ms ease, background 120ms ease;
+      }
+      .quick-actions button:active { transform: scale(0.86); }
+      html.dark .quick-actions button { background: rgba(0, 0, 0, 0.5); }
+
+      .quick-add {
+        justify-content: center;
+        gap: 0;
+        color: rgb(var(--glow));
+        border: 1.5px dashed rgba(var(--glow), 0.42);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.3), rgba(255, 255, 255, 0.08));
+      }
+      .quick-add:hover, .quick-add:focus-visible {
+        border-style: solid;
+        border-color: rgba(var(--glow), 0.62);
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.32));
+      }
+      .quick-add-plus {
+        display: grid;
+        place-items: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: rgba(var(--glow), 0.12);
+        box-shadow:
+          inset 0 0 0 1px rgba(var(--glow), 0.2),
+          0 1px 2px rgba(30, 45, 70, 0.06);
+        transition:
+          transform 180ms cubic-bezier(.22, .61, .36, 1),
+          background 160ms ease,
+          box-shadow 160ms ease;
+      }
+      .quick-add-plus svg { display: block; width: 17px; height: 17px; }
+      .quick-add:hover .quick-add-plus,
+      .quick-add:focus-visible .quick-add-plus {
+        transform: scale(1.08);
+        background: rgba(var(--glow), 0.2);
+        box-shadow:
+          inset 0 0 0 1px rgba(var(--glow), 0.32),
+          0 2px 7px rgba(30, 45, 70, 0.11);
+      }
+      html.dark .quick-add {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.02));
+      }
+      html.dark .quick-add:hover, html.dark .quick-add:focus-visible {
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(255, 255, 255, 0.05));
+      }
+      html.dark .quick-add-plus {
+        background: rgba(var(--glow), 0.18);
+        box-shadow: inset 0 0 0 1px rgba(var(--glow), 0.28);
+      }
+      .quick-tile:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+
+      .quick-form {
+        display: grid;
+        grid-template-columns: 1fr 1.6fr auto auto;
+        gap: 8px;
+        align-items: center;
+        padding: 2px 2px 12px;
+      }
+      .quick-form[hidden] { display: none; }
+      .quick-form input {
+        min-width: 0;
+        padding: 8px 10px;
+        border: 1px solid var(--rim-line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.55);
+        color: var(--ink);
+        font: inherit;
+        font-size: 12.5px;
+        transition: border-color 140ms ease, box-shadow 140ms ease;
+      }
+      .quick-form input:focus {
+        outline: none;
+        border-color: rgba(var(--glow), 0.55);
+        box-shadow: 0 0 0 3px rgba(var(--glow), 0.12);
+      }
+      .quick-form button:focus-visible,
+      .quick-tile:focus-visible,
+      .quick-actions button:focus-visible {
+        outline: 2px solid rgba(var(--glow), 0.55);
+        outline-offset: 2px;
+      }
+      html.dark .quick-form input { background: rgba(0, 0, 0, 0.25); }
+      .quick-form button {
+        padding: 7px 12px;
+        border: 1px solid var(--rim-line);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.55);
+        color: var(--ink);
+        font: inherit;
+        font-size: 12px;
+        cursor: pointer;
+        transition: transform 90ms ease, background 120ms ease;
+      }
+      .quick-form button:active { transform: scale(0.94); }
+      .quick-form .quick-error {
+        grid-column: 1 / -1;
+        margin: 0;
+        color: #b03a3a;
+        font-size: 11.5px;
+      }
+      .quick-form .quick-error:empty { display: none; }
+
+      .quick-empty {
+        margin: 8px 0 2px;
+        text-align: center;
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .quick-empty[hidden] { display: none; }
+
+      @media (max-width: 720px) {
+        .quick-form { grid-template-columns: 1fr 1fr; }
+      }
+      /* Liquid-glass rim: a conic light travelling around the edge, so the
+         glass catches light from different directions instead of one flat
+         border colour. It strengthens as the fill approaches transparent. */
+      .composer-rim {
+        position: absolute;
+        inset: -1px;
+        z-index: 3;
+        border-radius: 29px;
+        padding: 1px;
+        pointer-events: none;
+        background: conic-gradient(
+          from 210deg,
+          rgba(255, 255, 255, 0.95),
+          rgba(176, 210, 255, 0.5) 16%,
+          rgba(255, 255, 255, 0.28) 36%,
+          rgba(255, 255, 255, 0.85) 52%,
+          rgba(176, 210, 255, 0.6) 70%,
+          rgba(255, 255, 255, 0.95)
+        );
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        mask-composite: exclude;
+        opacity: calc(0.45 + 0.55 * var(--lens));
+        /* 显式写出恒等滤镜，才能和强调档的 saturate/brightness 平滑插值；
+           原来这里没有 transition，强调档是直接跳上去的。 */
+        filter: saturate(1) brightness(1);
+        transition:
+          opacity 380ms cubic-bezier(0.22, 0.61, 0.36, 1),
+          filter 380ms cubic-bezier(0.22, 0.61, 0.36, 1);
+      }
+      .composer:focus-within .composer-rim,
+      .composer:hover .composer-rim {
+        opacity: 1;
+        filter: saturate(1.35) brightness(1.12);
+      }
+      html.dark .composer-rim {
+        background: conic-gradient(
+          from 210deg,
+          rgba(225, 240, 255, 0.5),
+          rgba(120, 165, 235, 0.3) 16%,
+          rgba(225, 240, 255, 0.12) 36%,
+          rgba(225, 240, 255, 0.42) 52%,
+          rgba(120, 165, 235, 0.34) 70%,
+          rgba(225, 240, 255, 0.5)
+        );
+        opacity: calc(0.35 + 0.5 * var(--lens));
+      }
+      .composer-main,
+      .composer-foot {
+        position: relative;
+        z-index: 4;
+      }
+
+      html.dark .composer::before {
+        /* No hard 1px specular line on dark glass; only a faint top lift. */
+        background: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, transparent 30%);
+      }
+      html.dark .composer::after {
+        background:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E")
+            0 0 / 160px 160px repeat,
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.04) 0%,
+            transparent 38%,
+            rgba(170, 200, 240, 0.03) 100%
+          );
+      }
+      html.dark .composer,
+      html.dark .image-panel {
+        /* 低透明度在暗色下透出鲨鱼横条；给面板一个 14% 的磨砂下限。
+           乘一个在 0 处归零的门，保留设置里「0 = 全透明」的语义。 */
+        --panel-a: calc(max(var(--glass-a), 0.14) * clamp(0, var(--glass-a) * 1000, 1));
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.18),
+          0 0 32px rgba(var(--glow), 0.26),
+          0 calc(30px + 8px * var(--lens)) calc(90px + 24px * var(--lens)) var(--shadow),
+          inset 0 1px 0 rgba(255, 255, 255, 0.1),
+          inset 0 0 calc(14px + 12px * var(--lens))
+            rgba(170, 200, 240, calc(0.02 + 0.06 * var(--lens)));
+      }
+      /* 焦点和悬停都会点亮边框与光晕。 */
+      .composer:focus-within,
+      .composer:hover {
+        border-color: rgba(var(--glow), 0.9);
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.28),
+          0 0 40px rgba(var(--glow), 0.42),
+          0 22px 60px rgba(30, 35, 45, 0.12),
+          inset 0 1px 0 rgba(255, 255, 255, 0.95);
+        transform: translateY(-1px);
+      }
+      html.dark .composer:focus-within,
+      html.dark .composer:hover {
+        border-color: rgba(var(--glow), 0.65);
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.3),
+          0 0 40px rgba(var(--glow), 0.4),
+          0 36px 110px var(--shadow),
+          inset 0 1px 0 rgba(255, 255, 255, 0.12);
+      }
+      /* Recent searches, inside the field: the composer grows to hold them. */
+      /* Same pane as the engine menu: thin blue-tinted glass, serif labels. */
+      .history {
+        overflow: visible;
+        /* 住在 .history-slot 里：和曲别针面板同一个位置。
+           宽度不跟满搜索框——每行只有一句话，铺满 760px 右半边全是空的。
+           比原来的 320 长一截，够放长关键词，又不留白。 */
+        position: relative;
+        left: auto;
+        bottom: auto;
+        width: min(100%, 440px);
+        /* 靠右：挂在时钟键那一侧 */
+        margin-left: auto;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        gap: 1px;
+        padding: 4px;
+        /* 面板本身不滚：药丸要溢出面布边缘，overflow 一裁就没了 */
+        overflow: visible;
+        border-radius: 20px;
+        border: 1px solid rgba(var(--glow), 0.22);
+        /* Exactly the engine menu's pane: same two-stop fill at the same alpha.
+           The extra +0.12 here made the list read as a solid card next to it. */
+        background: linear-gradient(
+          180deg,
+          rgb(var(--glass-rgb) / var(--glass-a)),
+          rgb(var(--glass-deep-rgb) / calc(var(--glass-a) * 0.4))
+        );
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.08),
+          0 0 24px rgba(var(--glow), 0.12),
+          0 16px 44px rgba(30, 35, 45, 0.14),
+          inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        font-family: var(--font-serif);
+        font-size: 12.5px;
+        color: var(--ink);
+        letter-spacing: 0.02em;
+      }
+      .history[hidden] {
+        display: none;
+      }
+      /* Copy of the engine menu's pill, 1:1: it overhangs the panel by 6px,
+         carries the same rim, radial sheen and inset highlights. */
+      /* Frost on a child layer, exactly like the engine menu (a backdrop
+         filter on the panel itself would become a backdrop root and the
+         selection pill could no longer sample the rows). */
+      .history::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        -webkit-backdrop-filter:
+          blur(calc(var(--glass-a) * 163.64px))
+          saturate(calc(1 + var(--glass-a) * 2.273))
+          brightness(calc(1 + var(--glass-a) * 0.545))
+          contrast(calc(1 - var(--glass-a) * 0.227))
+          var(--glass-lens, blur(0px));
+        backdrop-filter:
+          blur(calc(var(--glass-a) * 163.64px))
+          saturate(calc(1 + var(--glass-a) * 2.273))
+          brightness(calc(1 + var(--glass-a) * 0.545))
+          contrast(calc(1 - var(--glass-a) * 0.227))
+          var(--glass-lens, blur(0px));
+        pointer-events: none;
+        z-index: 0;
+      }
+      /* 真正滚动的是这一层：5 条之外滚动，滚动条不画 */
+      .history-list {
+        display: flex; flex-direction: column; gap: 1px;
+        /* 5 行整：42×5 + 行间 1×4；比 210 多 4px，最后一行不再被切 */
+        max-height: calc(5 * 42px + 4 * 1px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        scrollbar-width: none;
+      }
+      .history-list::-webkit-scrollbar { width: 0; height: 0; display: none; }
+      .history-item { position: relative; z-index: 1; }
+      /* 垃圾桶单独占一条窄行（26px），不压第一行。 */
+      .history-head {
+        position: relative; z-index: 1;
+        display: flex; justify-content: flex-end; align-items: center;
+        height: 26px; padding: 0 2px;
+      }
+      .history-head[hidden] { display: none; }
+      .history-manage {
+        display: grid; place-items: center;
+        width: 26px; height: 26px; padding: 0;
+        border: 0; border-radius: 8px;
+        background: transparent; color: var(--muted);
+        opacity: 0.45; cursor: pointer;
+        transition: opacity 140ms ease, color 140ms ease;
+      }
+      .history:hover .history-manage,
+      .history.is-editing .history-manage,
+      .history-manage:focus-visible { opacity: 1; }
+      .history.is-editing .history-manage { color: var(--accent); }
+      .history-manage:hover { color: var(--ink); }
+      .history-manage svg { width: 14px; height: 14px; }
+      .history-item .row-del {
+        position: absolute; top: 5px; right: 7px; z-index: 5;
+        display: grid; place-items: center;
+        width: 18px; height: 18px; padding: 0;
+        border: 1px solid var(--line); border-radius: 50%;
+        background: var(--paper); color: var(--muted);
+        font-size: 12px; line-height: 1; cursor: pointer;
+      }
+      .history-item .row-del:hover { color: var(--warn, #b03a3a); border-color: currentColor; }
+      .history-item .row-del[hidden] { display: none; }
+      /* 删除模式下给行尾的叉号让位。 */
+      .history.is-editing .history-item { padding-right: 40px; }
+      /* 没有记录时也占一行高度，别让面板「点了没反应」。 */
+      .history-empty {
+        /* 和 .history-item 同层：面板的磨砂 ::after 是 z-index:0，静态元素会被它盖住。 */
+        position: relative; z-index: 1;
+        display: flex; align-items: center; gap: 10px;
+        min-height: 42px; padding: 0 12px;
+        color: var(--muted); font-size: 13.5px;
+      }
+      .history::-webkit-scrollbar { width: 0; height: 0; display: none; }
+
+      .history::before {
+        content: "";
+        position: absolute;
+        /* 和引擎菜单一样，左右各探出 6px */
+        left: -6px;
+        right: -6px;
+        top: var(--hist-y, 4px);
+        height: var(--hist-h, 54px);
+        border-radius: 17px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        background:
+          radial-gradient(120% 180% at 0% 50%, rgba(255, 255, 255, 0.38), transparent 34%),
+          radial-gradient(120% 180% at 100% 50%, rgba(255, 255, 255, 0.38), transparent 34%),
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.2),
+            rgba(255, 255, 255, 0.03) 46%,
+            rgba(255, 255, 255, 0.08)
+          ),
+          rgb(var(--glass-rgb) / 0.06);
+        box-shadow:
+          0 14px 34px rgba(30, 35, 45, 0.22),
+          0 3px 8px rgba(30, 35, 45, 0.12),
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          inset 0 -1px 1px rgba(255, 255, 255, 0.35),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+          inset 0 0 10px rgba(var(--glow), 0.16),
+          inset 0 0 16px rgba(255, 255, 255, 0.1);
+        opacity: 0;
+        transition: opacity 140ms ease;
+        pointer-events: none;
+        z-index: 2;
+      }
+      .history.is-lens::before {
+        opacity: 1;
+      }
+      .history-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        /* 铺满整条搜索框宽度之后，行太矮会显得扁；给它一点呼吸 */
+        padding: 9px 12px;
+        min-height: 42px;
+        box-sizing: border-box;
+        font-size: 13.5px;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--ink);
+        font: inherit;
+        text-align: left;
+        cursor: pointer;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        transition: background 140ms ease, color 140ms ease;
+      }
+      .history-item {
+        position: relative;
+        z-index: 1;
+      }
+      .history-item.is-lens {
+        z-index: 1;
+      }
+      .history-item:hover,
+      .history-item.is-active {
+        background: transparent;
+        color: var(--sel);
+      }
+      .history-item .history-label {
+        flex: 1 1 auto; min-width: 0;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+      }
+      .history-item svg {
+        width: 12px;
+        height: 12px;
+        flex: none;
+        opacity: 0.5;
+      }
+      .history-toggle {
+        display: grid;
+        place-items: center;
+        width: 26px;
+        height: 26px;
+        margin-left: auto;
+        margin-right: 4px;
+        padding: 0;
+        border: 0;
+        border-radius: 8px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        transition: background 160ms ease, color 160ms ease;
+      }
+      .history-toggle:hover,
+      .history-toggle[aria-expanded="true"] {
+        background: rgba(255, 255, 255, 0.42);
+        color: var(--ink);
+      }
+      .history-toggle svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      /* ── 以图搜图：附件按钮 + 卡片 ──────────────────────────────────── */
+      /* 右侧三个键收进一个盒子，由盒子吃掉剩余空间；这样附件按钮出现/消失
+         都不会把历史和发送键挤动。 */
+      .foot-right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .history-toggle { margin-left: 0; }
+      .image-btn {
+        display: grid; place-items: center;
+        width: 26px; height: 26px; padding: 0;
+        border: 0; border-radius: 8px; background: transparent;
+        color: var(--muted); cursor: pointer;
+        transition: background 160ms ease, color 160ms ease;
+      }
+      .image-btn:hover,
+      .image-btn[aria-expanded="true"] {
+        background: rgba(255, 255, 255, 0.42);
+        color: var(--ink);
+      }
+      .image-btn svg { width: 15px; height: 15px; }
+      .image-btn[hidden] { display: none; }
+
+      /* ── 以图搜图：从搜索框下沿滑出的面板 ──────────────────────────── */
+      /* 绝对定位在 composer-wrap 底下，不参与流式布局：出现时不会把
+         "Enter to search" 那行字顶下去，也不会因为动画裁掉玻璃的投影。 */
+      .image-slot {
+        position: absolute;
+        left: 0; right: 0;
+        top: calc(100% + 8px);
+        z-index: 6;
+        opacity: 0;
+        transform: translateY(-12px) scale(0.97);
+        transform-origin: 50% 0;
+        pointer-events: none;
+        transition:
+          opacity 200ms ease,
+          transform 440ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .image-slot.is-open {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+      }
+      /* 历史记录用同一个槽位、同一套弹簧 */
+      .history-slot {
+        position: absolute;
+        left: 0; right: 0;
+        top: calc(100% + 8px);
+        z-index: 6;
+        opacity: 0;
+        transform: translateY(-12px) scale(0.97);
+        transform-origin: 50% 0;
+        pointer-events: none;
+        transition:
+          opacity 200ms ease,
+          transform 440ms cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .history-slot.is-open {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+      }
+      /* 复用 .composer 的材质，只改半径和内边距 */
+      .image-panel {
+        border-radius: 22px;
+        padding: 14px;
+      }
+      .image-panel .zones {
+        display: grid; grid-template-columns: 3fr 2fr 1fr; gap: 10px;
+      }
+      /* 三格都必须能收缩：否则整块面板的 min-content 会把浮层撑出容器。 */
+      .image-panel .zones > * {
+        min-width: 0;
+      }
+      .image-panel .image-drop b,
+      .image-panel .image-drop small {
+        max-width: 100%;
+        text-align: center;
+      }
+      .image-panel {
+        font-family: var(--font-serif);
+      }
+      .image-panel .image-drop {
+        height: 124px;
+        border-radius: 14px;
+        gap: 5px;
+      }
+      .image-drop {
+        display: grid; place-items: center; gap: 6px;
+        border: 1px dashed rgba(var(--glow), 0.5);
+        background: rgba(255, 255, 255, 0.3);
+        color: var(--muted); cursor: pointer; text-align: center;
+        transition: background 160ms ease, border-color 160ms ease;
+      }
+      html.dark .image-drop { background: rgba(255, 255, 255, 0.05); }
+      .image-drop svg { width: 22px; height: 22px; opacity: 0.6; }
+      .image-drop b { font-size: 13px; font-weight: 600; color: var(--ink); }
+      .image-drop small { font-size: 11.5px; }
+      .image-drop.is-over {
+        background: rgba(var(--glow), 0.16);
+        border-color: rgba(var(--glow), 0.85);
+      }
+      .image-drop:focus-visible { outline: 2px solid rgba(var(--glow), 0.7); outline-offset: 3px; }
+
+      .image-panel.is-busy .image-drop { opacity: 0.5; pointer-events: none; }
+      .image-panel .preview {
+        margin-top: 10px; border-radius: 12px; overflow: hidden;
+        border: 1px solid var(--line); background: rgba(255,255,255,.45);
+      }
+      .image-panel .preview[hidden] { display: none; }
+      .image-panel .preview iframe { display: block; width: 100%; height: 240px; border: 0; }
+      .image-panel .status {
+        margin: 8px 0 0; font-size: 12px;
+        color: var(--muted); text-align: center;
+      }
+      /* 没有状态时不占位：空 p 不该撑出一条空白 */
+      .image-panel .status:empty { display: none; }
+      .history-item svg {
+        width: 13px;
+        height: 13px;
+        flex: none;
+        opacity: 0.55;
+      }
+      .composer-main {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        min-height: 44px;
+      }
+      .search-glyph {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        color: var(--muted);
+      }
+      #q {
+        flex: 1;
+        min-width: 0;
+        padding: 10px 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: var(--ink);
+        /* The caret takes the field's own grey — the same --muted the
+           placeholder uses — so the insertion point belongs to the prompt
+           rather than to the typed ink. */
+        caret-color: var(--muted);
+        /* Same face as the "What are you looking for?" headline, so the
+           placeholder and the typed query read as one typographic voice. */
+        font-family: var(--font-serif);
+        font-size: 17px;
+        font-weight: 400;
+        letter-spacing: 0.005em;
+      }
+      #q::placeholder {
+        color: var(--muted);
+        opacity: 1;
+      }
+      #q::-webkit-search-cancel-button {
+        display: none;
+      }
+      .composer-foot {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 4px;
+        padding: 8px 2px 0 0;
+        border-top: 1px solid var(--hair);
+      }
+      .engine-wrap {
+        position: relative;
+      }
+      .engine {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 9px;
+        margin-left: -9px;
+        border: 0;
+        border-radius: 7px;
+        background: transparent;
+        color: var(--muted);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 500;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        cursor: pointer;
+        transition:
+          color 160ms ease,
+          background 160ms ease;
+      }
+      .engine:hover,
+      .engine[aria-expanded="true"] {
+        color: var(--ink);
+        /* Same wash as a history row: one hover colour across the whole foot. */
+        background: rgba(255, 255, 255, 0.42);
+      }
+      html.dark .engine:hover,
+      html.dark .engine[aria-expanded="true"] {
+        background: rgba(255, 255, 255, 0.08);
+      }
+      .engine .chev {
+        width: 9px;
+        height: 9px;
+        transition: transform 180ms ease;
+      }
+      .engine[aria-expanded="true"] .chev {
+        transform: rotate(180deg);
+      }
+      .engine-menu {
+        position: absolute;
+        /* 和曲别针面板/历史面板同一套：渐显 + 弹簧 */
+        opacity: 0;
+        transform: translateY(-12px) scale(0.97);
+        transform-origin: top left;
+        transition:
+          opacity 200ms ease,
+          transform 440ms cubic-bezier(0.34, 1.56, 0.64, 1);
+        pointer-events: none;
+        left: 0;
+        bottom: calc(100% + 8px);
+        z-index: 20;
+        min-width: 136px;
+        margin: 0;
+        padding: 4px;
+        /* Liquid glass: a thin tinted pane, not an opaque card. The edge lens
+           (SVG displacement, installed by newtab.ts) bends the backdrop at the
+           rim, the heavy blur keeps the options readable. */
+        border: 1px solid rgba(var(--glow), 0.22);
+        border-radius: 12px;
+        /* Exactly the composer's pane: same two-stop fill and same
+           alpha-driven frost, so the menu cannot pick up a cast the search
+           box doesn't have. */
+        background: linear-gradient(
+          180deg,
+          rgb(var(--glass-rgb) / var(--glass-a)),
+          rgb(var(--glass-deep-rgb) / calc(var(--glass-a) * 0.4))
+        );
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.08),
+          0 0 24px rgba(var(--glow), 0.12),
+          0 16px 44px rgba(30, 35, 45, 0.14),
+          inset 0 1px 0 rgba(255, 255, 255, 0.7);
+        transform-origin: bottom left;
+        list-style: none;
+        /* Same serif voice as the composer placeholder and headline. */
+        font-family: var(--font-serif);
+        font-size: 12.5px;
+        color: var(--ink);
+        text-transform: none;
+        letter-spacing: 0.02em;
+      }
+      .engine-menu[hidden] {
+        display: none;
+      }
+      .engine-menu.is-open {
+        opacity: 1;
+        transform: none;
+        pointer-events: auto;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .engine-menu { transition: none; }
+      }
+      /* The blur lives on a child layer, NOT on .engine-menu itself: an
+         element with backdrop-filter becomes a backdrop root, and a child
+         (the selection pill) then can no longer sample the menu's own rows —
+         the displacement had nothing but flat blur to bend. Keeping the menu
+         filter-free lets the pill's backdrop include the row text. */
+      .engine-menu::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        -webkit-backdrop-filter:
+          blur(calc(var(--glass-a) * 163.64px))
+          saturate(calc(1 + var(--glass-a) * 2.273))
+          brightness(calc(1 + var(--glass-a) * 0.545))
+          contrast(calc(1 - var(--glass-a) * 0.227))
+          var(--menu-lens-filter, blur(0px));
+        backdrop-filter:
+          blur(calc(var(--glass-a) * 163.64px))
+          saturate(calc(1 + var(--glass-a) * 2.273))
+          brightness(calc(1 + var(--glass-a) * 0.545))
+          contrast(calc(1 - var(--glass-a) * 0.227))
+          var(--menu-lens-filter, blur(0px));
+        pointer-events: none;
+        z-index: 0;
+      }
+      /* The retract uses WAAPI on opacity/transform; a backdrop-filter would
+         re-filter the whole pane every frame, so drop it while closing. */
+      .engine-menu.is-closing,
+      .engine-menu.is-closing::before,
+      .engine-menu.is-closing::after {
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
+      }
+      /* Liquid-glass selection pill: a frosted magnifier that follows the
+         hovered / selected row and scales its label, like the reference clip. */
+      .engine-menu::before {
+        content: "";
+        position: absolute;
+        /* The pill deliberately overhangs the menu: it reads as a glass key
+           lifted off the panel, not a row highlight. */
+        left: -6px;
+        right: -6px;
+        top: var(--lens-y, 4px);
+        height: var(--lens-hh, 41px);
+        border-radius: 15px;
+        border: 1px solid rgba(255, 255, 255, 0.85);
+        /* A mostly-clear pane: the rim and top specular carry the glass read,
+           instead of a milky fill. The backdrop is a real displacement lens,
+           so the menu background and text bend as the pill sweeps. */
+        background:
+          radial-gradient(120% 180% at 0% 50%, rgba(255, 255, 255, 0.38), transparent 34%),
+          radial-gradient(120% 180% at 100% 50%, rgba(255, 255, 255, 0.38), transparent 34%),
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.2),
+            rgba(255, 255, 255, 0.03) 46%,
+            rgba(255, 255, 255, 0.08)
+          ),
+          rgb(var(--glass-rgb) / 0.06);
+        box-shadow:
+          0 14px 34px rgba(30, 35, 45, 0.22),
+          0 3px 8px rgba(30, 35, 45, 0.12),
+          inset 0 1px 0 rgba(255, 255, 255, 0.95),
+          inset 0 -1px 1px rgba(255, 255, 255, 0.35),
+          inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+          inset 0 0 10px rgba(var(--glow), 0.16),
+          inset 0 0 16px rgba(255, 255, 255, 0.1);
+        -webkit-backdrop-filter: var(--sel-lens-filter, none);
+        backdrop-filter: var(--sel-lens-filter, none);
+        /* Above the other rows: its backdrop now contains their labels and the
+           menu's glass, so the edge displacement has real content to bend.
+           The hovered row itself is lifted above the pill (see li.is-lens), so
+           its label stays crisp and only changes colour. */
+        pointer-events: none;
+        z-index: 2;
+      }
+      html.dark .engine-menu::before {
+        border-color: rgba(255, 255, 255, 0.2);
+        background:
+          radial-gradient(120% 180% at 0% 50%, rgba(255, 255, 255, 0.16), transparent 34%),
+          radial-gradient(120% 180% at 100% 50%, rgba(255, 255, 255, 0.16), transparent 34%),
+          linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.1),
+            rgba(255, 255, 255, 0.02) 46%,
+            rgba(255, 255, 255, 0.04)
+          ),
+          rgb(255 255 255 / 0.02);
+        box-shadow:
+          0 14px 34px rgba(0, 0, 0, 0.5),
+          0 3px 8px rgba(0, 0, 0, 0.35),
+          inset 0 1px 0 rgba(255, 255, 255, 0.16);
+      }
+      .engine-menu li {
+        position: relative;
+        z-index: 1;
+        padding: 7px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      /* The hovered label stays under the glass (above only the pane's blur),
+         so the rim displacement has real glyphs to bend. The band is wider
+         than the row's text padding, which is what makes the glyph edges
+         stretch instead of the pill just reading as a flat white chip. */
+      .engine-menu li.is-lens {
+        z-index: 1;
+      }
+      .engine-menu li > span {
+        display: inline-block;
+        transform-origin: left center;
+        transition:
+          transform 160ms cubic-bezier(0.2, 0.8, 0.25, 1),
+          color 160ms ease,
+          text-shadow 160ms ease;
+      }
+      /* The lens is only glass: it must not recolour the row under it. Bold +
+         accent mark the engine that is actually in use. */
+      .engine-menu li.is-lens > span {
+        color: var(--ink);
+      }
+      /* The engine in use is marked by weight alone: no wash, no ring and no
+         tick, so the current row reads as plain glass until hovered. */
+      .engine-menu li[aria-selected="true"] {
+        font-weight: 600;
+      }
+      .engine-menu li[aria-selected="true"] > span {
+        color: var(--sel);
+      }
+      html.dark .engine-menu {
+        background-image:
+          url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.07'/%3E%3C/svg%3E"),
+          linear-gradient(
+            180deg,
+            rgb(var(--glass-rgb) / 0.82),
+            rgb(var(--glass-deep-rgb) / 0.68)
+          ),
+          conic-gradient(
+            from 210deg,
+            rgba(225, 240, 255, 0.5),
+            rgba(120, 165, 235, 0.32) 16%,
+            rgba(225, 240, 255, 0.14) 36%,
+            rgba(225, 240, 255, 0.42) 52%,
+            rgba(120, 165, 235, 0.34) 70%,
+            rgba(225, 240, 255, 0.5)
+          );
+        background-size:
+          160px 160px,
+          100% 100%,
+          100% 100%;
+        background-repeat: repeat, no-repeat, no-repeat;
+        background-origin: padding-box, padding-box, border-box;
+        background-clip: padding-box, padding-box, border-box;
+        -webkit-backdrop-filter: blur(28px) saturate(1.35) brightness(1.08) contrast(0.98);
+        backdrop-filter: blur(28px) saturate(1.35) brightness(1.08) contrast(0.98);
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.12),
+          0 0 26px rgba(var(--glow), 0.18),
+          0 14px 40px rgba(0, 0, 0, 0.55),
+          inset 0 1px 0 rgba(255, 255, 255, 0.1),
+          inset 0 0 18px rgba(170, 200, 240, 0.06);
+      }
+      /* Clean dark pane (resets the older conic/grain layers). Same fill and
+         frost as the dark composer, so both panes sit in the same glass. */
+      html.dark .engine-menu {
+        background: linear-gradient(
+          180deg,
+          rgb(var(--glass-rgb) / var(--glass-a)),
+          rgb(var(--glass-deep-rgb) / calc(var(--glass-a) * 0.4))
+        );
+        -webkit-backdrop-filter:
+          blur(calc(var(--panel-a) * 163.64px))
+          saturate(calc(1 + var(--panel-a) * 2.273))
+          brightness(calc(1 + var(--panel-a) * 0.545))
+          contrast(calc(1 - var(--panel-a) * 0.227));
+        backdrop-filter:
+          blur(calc(var(--panel-a) * 163.64px))
+          saturate(calc(1 + var(--panel-a) * 2.273))
+          brightness(calc(1 + var(--panel-a) * 0.545))
+          contrast(calc(1 - var(--panel-a) * 0.227));
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.1),
+          0 0 24px rgba(var(--glow), 0.14),
+          0 16px 44px rgba(0, 0, 0, 0.55),
+          inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      }
+      .send {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border: 1px solid var(--rim-line);
+        border-radius: 50%;
+        /* Same glass as the field it sits in — the primary action is a piece
+           of the same pane, not a separate black chip. */
+        background:
+          linear-gradient(
+            180deg,
+            rgb(var(--glass-rgb) / var(--button-a)),
+            rgb(var(--glass-deep-rgb) / calc(var(--button-a) * 0.4))
+          );
+        /* A quieter glyph than the field's ink: the arrow points, it doesn't shout. */
+        color: rgba(29, 28, 26, 0.55);
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.12),
+          0 0 24px rgba(var(--glow), 0.22),
+          0 10px 24px rgba(30, 35, 45, 0.14),
+          inset 0 1px 0 rgba(255, 255, 255, 0.9),
+          inset 0 0 14px rgba(200, 225, 255, 0.08);
+        -webkit-backdrop-filter:
+          blur(calc(var(--button-a) * 163.64px))
+          saturate(calc(1 + var(--button-a) * 2.273))
+          brightness(calc(1 + var(--button-a) * 0.545))
+          contrast(calc(1 - var(--button-a) * 0.227))
+          var(--glass-lens, blur(0px));
+        backdrop-filter:
+          blur(calc(var(--button-a) * 163.64px))
+          saturate(calc(1 + var(--button-a) * 2.273))
+          brightness(calc(1 + var(--button-a) * 0.545))
+          contrast(calc(1 - var(--button-a) * 0.227))
+          var(--glass-lens, blur(0px));
+        cursor: pointer;
+        pointer-events: auto;
+        transition:
+          transform 160ms ease,
+          opacity 160ms ease,
+          border-color 180ms ease,
+          box-shadow 200ms ease;
+      }
+      .send svg {
+        width: 13px;
+        height: 13px;
+        transition:
+          opacity 200ms ease,
+          transform 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
+      }
+      .send:hover {
+        transform: scale(1.06);
+        color: var(--ink);
+      }
+      .send:active {
+        transform: scale(0.96);
+      }
+      /* NB: do NOT scale the svg. Its transform origin resolves against the
+         button box, so the glyph slid ~5px down-right. The button's own hover
+         scale is centred; the lens adds the glass, not the growth. */
+      .send:hover svg,
+      .send:focus-visible svg {
+        transform: none;
+      }
+      /* 提交后的等待态（靶场 B 案）：一小段强调色的光弧贴着圆边匀速跑，
+         箭头压暗让位。按压瞬间就亮，不等网络；页面真开始跳转时随文档一起走。 */
+      .send.is-busy {
+        border-color: color-mix(in srgb, var(--sel) 55%, transparent);
+      }
+      .send.is-busy svg {
+        color: var(--sel);
+        opacity: 0.35;
+        transform: translateX(2px) scale(0.92);
+      }
+      .send-sweep {
+        position: absolute;
+        inset: -1px;
+        border-radius: 50%;
+        padding: 1.5px;
+        pointer-events: none;
+        opacity: 0;
+        /* 弧头像浸了强调色的光，尾巴用同一色相的低透明度拖出去 */
+        background: conic-gradient(
+          from 0deg,
+          transparent 0 55%,
+          color-mix(in srgb, var(--sel) 12%, transparent) 67%,
+          var(--sel) 88%,
+          transparent 96%
+        );
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        mask-composite: exclude;
+        animation: send-sweep 1.1s linear infinite;
+        animation-play-state: paused;
+        transition: opacity 160ms ease;
+      }
+      .send.is-busy .send-sweep {
+        opacity: 1;
+        /* 进场不做淡入：导航一旦开始，浏览器可能停在出发前那一帧不再重绘，
+           淡入到一半就会被定格。这一帧必须已经是最亮的弧。 */
+        transition: none;
+        animation-play-state: running;
+      }
+      @keyframes send-sweep {
+        to { transform: rotate(360deg); }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .send-sweep { animation-duration: 2.4s; }
+      }
+      /* 暗色下玻璃是深底，原来的深墨箭头几乎看不见 */
+      html.dark .send {
+        color: rgba(232, 237, 246, 0.62);
+        box-shadow:
+          0 0 0 1px rgba(var(--glow), 0.16),
+          0 0 24px rgba(var(--glow), 0.2),
+          0 10px 24px rgba(0, 0, 0, 0.4),
+          inset 0 1px 0 rgba(255, 255, 255, 0.12),
+          inset 0 0 14px rgba(200, 225, 255, 0.05);
+      }
+      html.dark .send:hover,
+      html.dark .send:focus-visible {
+        color: var(--ink);
+      }
+      .kbd {
+        margin: 14px 0 0;
+        font-family: var(--font-sans);
+        font-size: 11px;
+        letter-spacing: 0.11em;
+        color: var(--muted);
+      }
+
+      @media (max-width: 640px) {
+        .stage {
+          width: 92vw;
+        }
+        .hint {
+          font-size: 26px;
+          margin-bottom: 22px;
+        }
+        .composer {
+          padding: 10px 10px 8px 16px;
+          border-radius: 24px;
+        }
+        .composer-foot {
+          padding-top: 6px;
+        }
+      }
+
+      /* ── 首次引导（最上层磁贴） ─────────────────────────────────── */
+      .guide {
+        position: fixed;
+        inset: 0;
+        z-index: 2147482000;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        /* 不做整屏 backdrop-filter：每帧都要重算一次模糊，30fps 的海洋直接掉到
+           ~28fps。引导打开时引擎已经暂停，改成一层面纱就够衬托卡片了。 */
+        background: rgba(8, 13, 21, 0.46);
+      }
+      html.dark .guide { background: rgba(3, 5, 9, 0.56); }
+      .guide[hidden] { display: none; }
+      .guide-card {
+        width: min(580px, 100%);
+        /* 文案长短不一，固定一个下限，翻页时卡片底边不跳。 */
+        min-height: min(568px, calc(100vh - 48px));
+        max-height: calc(100vh - 48px);
+        /* 只留纵向滚动：横向滚动条会在翻页时闪一下。 */
+        overflow-x: hidden;
+        overflow-y: auto;
+        scrollbar-gutter: stable;
+        padding: 16px 16px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.8);
+        border-radius: 24px;
+        background: linear-gradient(180deg,
+          rgba(250, 253, 255, 0.975),
+          rgba(232, 241, 252, 0.94));
+        box-shadow:
+          inset 0 1px rgba(255, 255, 255, 0.9),
+          0 28px 90px rgba(12, 22, 38, 0.3);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        /* 纵向弹性：窗口矮的时候只压图示，底部按钮始终留在卡片里。 */
+        display: flex;
+        flex-direction: column;
+      }
+      .guide-head, .guide-foot { flex: none; }
+      html.dark .guide-card {
+        border-color: rgba(160, 190, 240, 0.2);
+        background: linear-gradient(180deg,
+          rgba(26, 32, 42, 0.985),
+          rgba(16, 21, 29, 0.97));
+        box-shadow:
+          inset 0 1px rgba(255, 255, 255, 0.09),
+          0 28px 90px rgba(0, 0, 0, 0.65);
+      }
+      .guide-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 2px 2px 12px;
+      }
+      .guide-step {
+        font-family: "Geist Mono", ui-monospace, monospace;
+        font-size: 11px;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+      .guide-close {
+        flex: none;
+        width: 28px;
+        height: 28px;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 1px solid var(--rim-line);
+        border-radius: 999px;
+        background: rgba(var(--glass-rgb) / 0.45);
+        color: var(--muted);
+        font-size: 15px;
+        line-height: 1;
+        cursor: pointer;
+        transition: color .15s ease, background .15s ease, border-color .15s ease;
+      }
+      .guide-head-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      /* 引导自己的语言开关：默认中文，不跟随首页语言 */
+      .guide-lang {
+        display: inline-flex;
+        gap: 2px;
+        padding: 2px;
+        border: 1px solid var(--rim-line);
+        border-radius: 999px;
+        background: rgba(var(--glass-rgb) / 0.45);
+      }
+      .guide-lang button {
+        min-width: 30px;
+        padding: 4px 8px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        font-family: var(--font-sans);
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1.2;
+        letter-spacing: 0.02em;
+        cursor: pointer;
+        transition: background .15s ease, color .15s ease;
+      }
+      .guide-lang button:hover { color: var(--ink); }
+      .guide-lang button.is-on { background: var(--sel); color: #fff; }
+      html.dark .guide-lang button.is-on { color: #0b0d10; }
+      .guide-close:hover {
+        color: var(--ink);
+        background: rgba(var(--glow), 0.12);
+        border-color: color-mix(in srgb, var(--sel) 40%, var(--rim-line));
+      }
+      /* 图示磁贴：内嵌截图 / GIF，圆角 + 内描边 + 软投影 */
+      .guide-media {
+        position: relative;
+        /* 只允许在窗口变矮时收缩，正常高度保持 16:10。 */
+        flex: 0 1 auto;
+        min-height: 96px;
+        margin: 0 0 16px;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid var(--hair);
+        background: rgba(var(--glow), 0.06);
+        box-shadow:
+          inset 0 0 0 1px rgba(255, 255, 255, 0.5),
+          0 10px 26px rgba(16, 28, 46, 0.12);
+        aspect-ratio: 16 / 10;
+      }
+      html.dark .guide-media {
+        box-shadow:
+          inset 0 0 0 1px rgba(255, 255, 255, 0.05),
+          0 10px 26px rgba(0, 0, 0, 0.4);
+      }
+      .guide-media img {
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        object-position: center;
+      }
+      /* 上一步 / 下一步：整块内容渐隐、换页、再渐显。 */
+      .guide-stage {
+        display: flex;
+        flex-direction: column;
+        flex: 0 1 auto;
+        min-height: 0;
+        transition: opacity 140ms ease;
+      }
+      .guide-stage.is-fading { opacity: 0; }
+      @media (prefers-reduced-motion: reduce) {
+        .guide-stage { transition: none; }
+      }
+      .guide-card h2 {
+        margin: 0 6px 8px;
+        font-family: var(--font-serif);
+        font-size: 25px;
+        font-weight: 400;
+        line-height: 1.24;
+        letter-spacing: -0.01em;
+      }
+      .guide-card p {
+        margin: 0 6px;
+        font-size: 13.5px;
+        line-height: 1.68;
+        color: var(--muted);
+      }
+      .guide-card p code {
+        font-family: "Geist Mono", ui-monospace, monospace;
+        font-size: 0.92em;
+        color: var(--ink);
+        background: rgba(var(--glow), .08);
+        border: 1px solid var(--hair);
+        border-radius: 5px;
+        padding: 1px 5px;
+      }
+      .guide-foot {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-top: 18px;
+        padding: 0 4px;
+      }
+      .guide-dots {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 5px;
+        flex: 1;
+      }
+      .guide-dots button {
+        width: 14px;
+        height: 4px;
+        padding: 0;
+        border: 0;
+        border-radius: 999px;
+        background: color-mix(in srgb, var(--ink) 16%, transparent);
+        cursor: pointer;
+        transition: background .18s ease, width .18s ease;
+      }
+      .guide-dots button.is-on {
+        width: 22px;
+        background: var(--sel);
+      }
+      .guide-nav {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      .guide-nav button {
+        font-family: inherit;
+        font-size: 12.5px;
+        padding: 8px 14px;
+        border-radius: 10px;
+        cursor: pointer;
+        border: 1px solid var(--rim-line);
+        background: rgba(var(--glass-rgb) / .5);
+        color: var(--ink);
+        transition: background .15s ease, border-color .15s ease, transform .15s ease, opacity .15s ease;
+      }
+      .guide-nav button:hover {
+        background: rgba(var(--glow), .12);
+        border-color: color-mix(in srgb, var(--sel) 40%, var(--rim-line));
+      }
+      .guide-nav button:active { transform: translateY(1px); }
+      .guide-nav button:disabled { opacity: 0.42; cursor: default; transform: none; }
+      .guide-nav button.ghost { border-color: transparent; background: transparent; color: var(--muted); }
+      .guide-nav button.ghost:hover { color: var(--ink); background: transparent; }
+      .guide-nav button.primary {
+        background: var(--sel);
+        border-color: transparent;
+        color: #fff;
+      }
+      html.dark .guide-nav button.primary { color: #0b0d10; }
+      .guide-nav button:focus-visible,
+      .guide-close:focus-visible,
+      .guide-dots button:focus-visible {
+        outline: 2px solid color-mix(in srgb, var(--sel) 70%, transparent);
+        outline-offset: 2px;
+      }
+      @media (max-width: 520px) {
+        .guide { padding: 12px; }
+        .guide-card { border-radius: 20px; padding: 12px 12px 10px; }
+        .guide-card h2 { font-size: 21px; }
+        .guide-nav button { padding: 7px 11px; font-size: 12px; }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas aria-hidden="true"></canvas>
+    <div class="frame" aria-hidden="true">
+    </div>
+    <div class="frame-glow" aria-hidden="true"></div>
+
+    <!-- Battlefield (?bare=1): the only control left on the page. -->
+    <div class="species-bar" id="species-bar" role="toolbar" aria-label="刷新物种"></div>
+    <span class="more-count species-count" id="species-count" hidden aria-hidden="true"></span>
+
+    <div class="ui" data-ui>
+      <div class="weather" id="weather" data-ui aria-live="polite">
+        <div class="weather-top">
+          <span class="weather-icon" id="weather-icon" aria-hidden="true"></span>
+          <span class="weather-city" id="weather-city"></span>
+          <span class="weather-temp" id="weather-temp">--°</span>
+          <div class="wx-foot">
+            <button class="wx-info" id="wx-info" type="button" aria-label="数据来源" aria-expanded="false" aria-controls="wx-credit">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <circle cx="8" cy="8" r="6.6" />
+                <line x1="8" y1="7" x2="8" y2="11.2" />
+                <circle cx="8" cy="4.8" r="0.85" fill="currentColor" stroke="none" />
+              </svg>
+            </button>
+            <div class="wx-credit" id="wx-credit" role="note">
+              Weather data by
+              <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo</a> ·
+              Geocoding ©
+              <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>
+              contributors
+            </div>
+          </div>
+        </div>
+        <div class="weather-detail" id="weather-detail">
+          <div class="wx-consent" id="wx-consent" hidden>
+            <p class="wx-consent-text">
+              天气需要按你的 IP 定位所在城市，城市名会发给 ipip 与 Open-Meteo。不开也能正常用其他功能。
+            </p>
+            <div class="wx-consent-actions">
+              <button type="button" id="wx-consent-yes">开启天气</button>
+              <button type="button" id="wx-consent-no">不用了</button>
+            </div>
+          </div>
+          <div class="wx-now" id="weather-now"></div>
+          <div class="wx-block">
+            <div class="wx-title">未来几小时</div>
+            <div class="wx-hours" id="weather-hours"></div>
+          </div>
+          <div class="wx-block">
+            <div class="wx-title">未来几天</div>
+            <div class="wx-days" id="weather-days"></div>
+          </div>
+        </div>
+      </div>
+      <div class="corner">
+        <button id="open-settings" type="button" aria-label="设置">
+          <svg class="gear" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+        </button>
+        <button id="reload" type="button" aria-label="刷新">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+        </button>
+        <!-- 搜索 / 收藏夹模式切换：搜索模式显示书签，收藏夹模式显示放大镜 -->
+        <button id="mode-toggle" type="button" data-ui aria-pressed="false" aria-label="Shortcuts">
+          <span class="toggle-icons" aria-hidden="true">
+            <svg class="icon-bookmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z" />
+            </svg>
+            <svg class="icon-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+          </span>
+        </button>
+      </div>
+      <main class="stage">
+
+        <div class="eyebrow-row">
+          <p class="eyebrow" id="eyebrow">Search with Bing</p>
+          <span class="eyebrow-ai" aria-hidden="true"> with AI</span>
+        </div>
+        <h1 class="hint" aria-label="What are you looking for?"><span class="hint-inner" aria-hidden="true"><span class="hint-ghost">What are you looking for?</span><span class="hint-type">What are you looking for?</span></span></h1>
+
+        <div class="composer-wrap">
+          <span class="composer-halo" aria-hidden="true"></span>
+          <span class="composer-neon" aria-hidden="true"></span>
+          <form class="composer search-only" id="search" role="search">
+            <div class="composer-main">
+            <svg class="search-glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2" />
+              <path d="m16 16 4.2 4.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+            </svg>
+            <input
+              id="q"
+              name="q"
+              type="search"
+              placeholder="Search Bing or enter a URL"
+              autocomplete="off"
+              spellcheck="false"
+              aria-label="搜索 Bing 或输入网址"
+            />
+          </div>
+          <div class="composer-foot">
+            <div class="engine-wrap">
+              <button
+                class="engine"
+                id="engine"
+                type="button"
+                aria-haspopup="listbox"
+                aria-expanded="false"
+              >
+                <span id="engine-label">Bing</span>
+                <svg class="chev" viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="m7 10 5 5 5-5"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+              </button>
+              <ul class="engine-menu" id="engine-menu" role="listbox" aria-label="搜索引擎" hidden>
+                <li role="option" tabindex="-1" data-engine="baidu"><span>Baidu</span></li>
+                <li role="option" tabindex="-1" data-engine="google"><span>Google</span></li>
+                <li role="option" tabindex="-1" data-engine="so"><span>360</span></li>
+                <li role="option" tabindex="-1" data-engine="bing"><span>Bing</span></li>
+                <li role="option" tabindex="-1" data-engine="quark"><span>Quark</span></li>
+                <li role="option" tabindex="-1" data-engine="github"><span>GitHub</span></li>
+                <li role="option" tabindex="-1" data-engine="yandex"><span>Yandex</span></li>
+                <li role="option" tabindex="-1" data-engine="sogou"><span>Sogou</span></li>
+              </ul>
+            </div>
+            <div class="foot-right">
+              <button class="image-btn" id="image-btn" type="button" aria-label="以图搜图" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M21.2 11.1 12.7 19.6a5.5 5.5 0 0 1-7.8-7.8l8.5-8.5a3.7 3.7 0 0 1 5.2 5.2l-8.5 8.5a1.8 1.8 0 0 1-2.6-2.6l7.7-7.7" />
+                </svg>
+              </button>
+              <button class="history-toggle" id="history-toggle" type="button" aria-label="搜索历史" aria-expanded="false">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>
+              </button>
+              <button class="send" type="submit" aria-label="搜索">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    d="M5 12h13M12.5 6l6 6-6 6"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  />
+                </svg>
+                <span class="send-sweep" aria-hidden="true"></span>
+              </button>
+            </div>
+          </div>
+            <span class="composer-rim" aria-hidden="true"></span>
+          </form>
+
+          <!-- 收藏夹模式：整块替换搜索框，玻璃卡片里是快捷入口磁贴 -->
+          <section class="quick-panel" id="quick-panel" data-ui aria-label="Quick access" aria-hidden="true" tabindex="-1" inert>
+            <form class="quick-form" id="quick-form" hidden>
+              <input id="quick-name" maxlength="24" placeholder="Name" autocomplete="off" aria-label="Name" />
+              <input id="quick-url" maxlength="400" placeholder="URL, e.g. example.com" autocomplete="off" aria-label="URL" />
+              <button type="submit" id="quick-save">Save</button>
+              <button type="button" id="quick-cancel">Cancel</button>
+              <p class="quick-error" id="quick-error" role="alert"></p>
+            </form>
+            <div class="quick-grid" id="quick-grid"></div>
+            <div class="more-count quick-count" id="quick-count" hidden aria-hidden="true"></div>
+            <p class="quick-empty" id="quick-empty">No shortcuts yet — tap ＋ to add one</p>
+          </section>
+
+          <!-- 曲别针面板：从搜索框下沿滑出，材质和搜索框同一套 -->
+          <div class="image-slot" id="image-slot">
+            <div class="image-panel" id="image-panel" aria-hidden="true" inert>
+              <div class="zones">
+                <div class="image-drop" id="zone-open" role="button" tabindex="0">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+                    <path d="M14 3v5h5" />
+                  </svg>
+                  <b>Open files</b>
+                  <small>Anything the browser can show</small>
+                </div>
+                <div class="image-drop" id="zone-search" role="button" tabindex="0">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="4" width="18" height="16" rx="3" />
+                    <circle cx="8.5" cy="9.5" r="1.6" />
+                    <path d="m4 17 4.5-4.5 3.5 3.5 3-3L20 17" />
+                  </svg>
+                  <b>Search by image</b>
+                  <small id="search-hint">via Sogou</small>
+                </div>
+                <div class="image-drop" id="zone-manual" role="link" tabindex="0">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"
+                       stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <rect x="3" y="7" width="11" height="10" rx="2" />
+                    <circle cx="6.4" cy="10.4" r="1.2" />
+                    <path d="m4 16 3-3 2.4 2.4 1.6-1.4 2 2" />
+                    <path d="M18 14V6" />
+                    <path d="m15.4 8.6 2.6-2.6 2.6 2.6" />
+                  </svg>
+                  <b>Open the site</b>
+                  <small>Upload it yourself</small>
+                </div>
+              </div>
+              <p class="status" id="image-status"></p>
+              <div class="preview" id="preview" hidden>
+                <iframe id="preview-frame" title="文件预览"></iframe>
+              </div>
+              <input id="file-open" type="file" hidden multiple />
+              <input id="image-file" type="file" accept="image/*" hidden />
+            </div>
+          </div>
+
+          <!-- 最近搜索：和曲别针面板同一个位置、同一套滑出动画 -->
+          <div class="history-slot" id="history-slot">
+            <div class="history" id="history" hidden>
+              <div class="history-head" id="history-head" hidden>
+                <button class="history-manage" id="history-manage" type="button" aria-label="管理搜索记录">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/><path d="M10 10v6M14 10v6"/></svg>
+                </button>
+              </div>
+              <div class="history-list"></div>
+              <div class="more-count history-count" id="history-count" hidden aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+
+        <p class="kbd search-only">Enter to search · Esc to clear</p>
+      </main>
+
+      <!-- 右下角明暗开关。画布由 newtab.ts 里的 mode-switch 模块绘制。 -->
+      <div class="mode-switch" id="mode-switch" data-ui>
+        <button
+          class="mode-switch-btn"
+          type="button"
+          role="switch"
+          aria-label="浅色模式"
+          aria-checked="true"
+        >
+          <canvas class="mode-switch-canvas" width="72" height="72" aria-hidden="true"></canvas>
+        </button>
+        <span class="mode-switch-sr" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <svg class="refresh-mask-defs" aria-hidden="true">
+      <defs>
+        <filter id="refresh-hole-blur" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="22" />
+        </filter>
+        <mask id="refresh-mask" maskUnits="userSpaceOnUse" x="0" y="0" width="100%" height="100%">
+          <rect width="100%" height="100%" fill="#fff" />
+          <rect
+            id="refresh-hole"
+            x="-100"
+            y="-100"
+            width="200%"
+            height="200%"
+            rx="56"
+            fill="#000"
+            filter="url(#refresh-hole-blur)"
+          />
+        </mask>
+      </defs>
+    </svg>
+    <div class="seed-dock">
+      <span class="seed-clip">
+        <input
+          id="seed"
+          class="seed"
+          type="text"
+          placeholder="seed"
+          aria-label="随机种子：留空则每次随机"
+          autocomplete="off"
+          spellcheck="false"
+        />
+      </span>
+      <button id="seed-go" class="seed-go" type="button"
+              aria-label="按这个种子重新开海">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+          <path d="M3 3v5h5" />
+          <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+          <path d="M16 16h5v5" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="refresh-veil" aria-hidden="true"></div>
+
+
+    <div id="guide" class="guide" hidden>
+      <div class="guide-card" role="dialog" aria-modal="true" aria-labelledby="guide-title">
+        <div class="guide-head">
+          <span class="guide-step" id="guide-step">01 / 15</span>
+          <div class="guide-head-right">
+            <div class="guide-lang" role="group" aria-label="引导语言">
+              <button type="button" data-guide-lang="zh" class="is-on">中</button>
+              <button type="button" data-guide-lang="en">EN</button>
+            </div>
+            <button type="button" class="guide-close" id="guide-close" aria-label="关闭引导">×</button>
+          </div>
+        </div>
+        <div class="guide-stage" id="guide-stage">
+          <figure class="guide-media">
+            <img id="guide-img" src="./guide/home.png" alt="" decoding="async" />
+          </figure>
+          <h2 id="guide-title"></h2>
+          <p id="guide-body"></p>
+        </div>
+        <div class="guide-foot">
+          <div class="guide-dots" id="guide-dots"></div>
+          <div class="guide-nav">
+            <button type="button" id="guide-prev">上一步</button>
+            <button type="button" id="guide-skip" class="ghost">跳过</button>
+            <button type="button" id="guide-next" class="primary">下一步</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./newtab.ts"></script>
+    <script type="module" src="./ai.js"></script>
+  </body>
+</html>

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>明暗开关 · 候选靶场</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #eef2f7;
+      --ink: #1d1c1a;
+      --muted: rgba(29, 28, 26, 0.55);
+      --hair: rgba(29, 28, 26, 0.12);
+      --accent: #2f63d0;
+    }
+    html.dark {
+      color-scheme: dark;
+      --paper: #0b0d10;
+      --ink: #e8e3da;
+      --muted: rgba(232, 227, 218, 0.55);
+      --hair: rgba(232, 227, 218, 0.16);
+      --accent: #7a9eff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; padding: 36px 40px 60px;
+      background: var(--paper); color: var(--ink);
+      font: 14px/1.5 system-ui, "Microsoft YaHei", sans-serif;
+      transition: background 240ms ease, color 240ms ease;
+    }
+    h1 { font-size: 20px; margin: 0 0 6px; }
+    p.sub { margin: 0 0 26px; color: var(--muted); }
+    .grid { display: flex; flex-wrap: wrap; gap: 22px; }
+    .cell {
+      background: color-mix(in srgb, var(--ink) 4%, transparent);
+      border: 1px solid var(--hair); border-radius: 16px;
+      padding: 18px 18px 14px; min-width: 240px;
+    }
+    .cell h2 { font-size: 13px; margin: 0 0 4px; font-weight: 600; }
+    .cell .hint { font-size: 12px; color: var(--muted); margin: 0 0 16px; min-height: 34px; }
+    .stage { display: flex; align-items: center; justify-content: center; min-height: 76px; }
+    .zoom2 { transform: scale(2); transform-origin: center; }
+    .real { position: relative; }
+    .mode-switch { position: relative !important; right: auto !important; bottom: auto !important; }
+    .mode-switch-btn {
+      position: relative; display: grid; place-items: center;
+      width: 36px; height: 36px; padding: 0;
+      border: 1px solid var(--hair); border-radius: 11px;
+      background: color-mix(in srgb, var(--paper) 78%, var(--ink) 8%);
+      cursor: pointer; color: var(--muted);
+    }
+    .mode-switch-btn:hover { color: var(--ink); }
+    .mode-switch-canvas { position: absolute; inset: -1px; width: 36px; height: 36px; }
+    .mode-switch-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+    #v2, #v3, #v4 { width: 36px; height: 36px; cursor: pointer; }
+    .stage .big { transform: scale(2); }
+    .btn { margin-top: 16px; font-size: 12px; padding: 4px 10px; border-radius: 8px;
+           border: 1px solid var(--hair); background: transparent; color: var(--muted); cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>明暗开关 · 候选靶场</h1>
+  <p class="sub">左上角是线上原版（真实组件）；其余是按「去特征化」思路做的候选。每个都能拖动/点击。</p>
+  <div class="grid">
+    <div class="cell">
+      <h2>原版 · 真实尺寸 36px</h2>
+      <p class="hint">线上正在用的组件（15×15 方点 + 周长边缘光）</p>
+      <div class="stage"><div id="orig" class="mode-switch real"></div></div>
+    </div>
+    <div class="cell">
+      <h2>原版 · 放大 2×</h2>
+      <p class="hint">同上，仅用于看清细节</p>
+      <div class="stage"><div id="orig2" class="mode-switch real zoom2"></div></div>
+    </div>
+    <div class="cell">
+      <h2>候选 1 · 汉字像素「日 / 月」</h2>
+      <p class="hint">5×5 方块拼成「月」⇄「日」，换态时逐格换字；和原版的点阵月/日完全不同</p>
+      <div class="stage"><canvas id="v2" width="72" height="72"></canvas></div>
+    </div>
+    <div class="cell">
+      <h2>候选 2 · 9×9 像素日 / 月</h2>
+      <p class="hint">9×9 像素格；太阳是圆盘+四道光条，月牙靠错位缺口，不做旋转变形</p>
+      <div class="stage"><canvas id="v3" width="72" height="72"></canvas></div>
+    </div>
+    <div class="cell">
+      <h2>候选 3 · 像素海平线</h2>
+      <p class="hint">一条像素海平线，天体白天升到线上、夜里落到线下，夜里出星点</p>
+      <div class="stage"><canvas id="v4" width="72" height="72"></canvas></div>
+    </div>
+  </div>
+  <button class="btn" id="page-theme" type="button">切换页面明暗</button>
+  <script type="module" src="./lab.ts"></script>
+</body>
+</html>

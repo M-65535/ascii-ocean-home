@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>明暗开关 · 调参靶场</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper: #eef2f7; --ink: #1d1c1a; --muted: rgba(29,28,26,.55);
+    --hair: rgba(29,28,26,.14); --accent: #2f63d0;
+  }
+  html.dark {
+    color-scheme: dark;
+    --paper: #0b0d10; --ink: #e8e3da; --muted: rgba(232,227,218,.55);
+    --hair: rgba(232,227,218,.18); --accent: #7a9eff;
+  }
+  * { box-sizing: border-box; }
+  body { margin:0; padding:32px 36px 60px; background:var(--paper); color:var(--ink);
+         font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif; }
+  h1 { font-size:20px; margin:0 0 6px; }
+  .sub { color:var(--muted); margin:0 0 24px; }
+  h2 { font-size:13px; margin:0 0 12px; font-weight:600; color:var(--muted); letter-spacing:.04em; }
+  .refs { display:flex; gap:18px; flex-wrap:wrap; margin-bottom:26px; }
+  .ref { width:180px; padding:14px; border:1px solid var(--hair); border-radius:14px;
+         background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .ref .name { font-size:12px; color:var(--muted); margin-bottom:12px; }
+  .stage { display:flex; align-items:center; justify-content:center; height:44px; }
+  /* 参考样式：分段 */
+  .seg { display:flex; border:1px solid var(--hair); border-radius:9px; overflow:hidden; font-size:11px; }
+  .seg span { padding:4px 10px; color:var(--muted); }
+  .seg span.on { background: color-mix(in srgb, var(--ink) 10%, transparent); color:var(--ink); }
+  /* 参考样式：图标按钮 */
+  .iconbtn { width:32px; height:32px; border-radius:50%; border:1px solid var(--hair);
+             display:grid; place-items:center; font-size:15px; background:transparent; color:var(--ink); }
+  /* 参考样式：经典开关 */
+  .classic { width:62px; height:30px; border-radius:15px; background: var(--muted);
+             position:relative; }
+  .classic::after { content:"☀"; position:absolute; right:2px; top:2px; width:26px; height:26px;
+                    border-radius:50%; background:var(--paper); display:grid; place-items:center; font-size:13px; }
+  .panel { display:flex; gap:30px; flex-wrap:wrap; align-items:flex-start; }
+  .preview { width:320px; }
+  .preview .box { display:flex; align-items:center; justify-content:center; gap:26px;
+                  height:200px; border:1px solid var(--hair); border-radius:16px;
+                  background: color-mix(in srgb, var(--ink) 4%, transparent); }
+  .zoom { transform: scale(2.4); transform-origin: center; }
+  .mode-switch { position: relative !important; right:auto !important; bottom:auto !important; }
+  .mode-switch-btn { position:relative; display:grid; place-items:center; width:36px; height:36px;
+                     padding:0; border:1px solid var(--hair); border-radius:11px; cursor:pointer;
+                     background: color-mix(in srgb, var(--paper) 78%, var(--ink) 8%); color:var(--muted); }
+  .mode-switch-canvas { position:absolute; inset:-1px; width:36px; height:36px; }
+  .mode-switch-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+  .controls { flex:1 1 420px; display:grid; gap:10px; }
+  .ctl { display:grid; grid-template-columns: 130px 1fr 56px; gap:10px; align-items:center; }
+  .ctl label { font-size:12px; color:var(--muted); }
+  .ctl input[type=range] { width:100%; }
+  .ctl output { font-size:12px; color:var(--muted); text-align:right; font-variant-numeric:tabular-nums; }
+  .actions { margin-top:14px; display:flex; gap:10px; align-items:center; }
+  button.act { font-size:12px; padding:6px 12px; border-radius:8px; border:1px solid var(--hair);
+               background:transparent; color:var(--ink); cursor:pointer; }
+  pre { margin:12px 0 0; font-size:12px; background: color-mix(in srgb, var(--ink) 6%, transparent);
+        padding:10px 12px; border-radius:10px; overflow:auto; }
+</style>
+</head>
+<body>
+  <h1>明暗开关 · 调参靶场</h1>
+  <p class="sub">上面是市面上常见的三种形态，下面可以调线上组件的视觉参数；调好点「复制参数」发我。</p>
+
+  <h2>参考形态</h2>
+  <div class="refs">
+    <div class="ref"><div class="name">分段控件</div><div class="stage"><div class="seg"><span class="on">浅色</span><span>深色</span></div></div></div>
+    <div class="ref"><div class="name">图标按钮</div><div class="stage"><button class="iconbtn" type="button">☀</button></div></div>
+    <div class="ref"><div class="name">经典开关</div><div class="stage"><div class="classic"></div></div></div>
+  </div>
+
+  <h2>线上组件 · 参数</h2>
+  <div class="panel">
+    <div class="preview">
+      <div class="box">
+        <div id="ms" class="mode-switch"></div>
+        <div class="zoom"><div id="ms2" class="mode-switch"></div></div>
+      </div>
+    </div>
+    <div>
+      <div class="controls">
+        <div class="ctl"><label for="iconScale">点阵大小</label><input id="iconScale" type="range" min="0.7" max="1.3" step="0.01" value="1"><output></output></div>
+        <div class="ctl"><label for="dotScale">单点大小</label><input id="dotScale" type="range" min="0.6" max="1.6" step="0.01" value="1"><output></output></div>
+        <div class="ctl"><label for="spin">变形旋转</label><input id="spin" type="range" min="0" max="2" step="0.05" value="1"><output></output></div>
+        <div class="ctl"><label for="glow">点阵发光</label><input id="glow" type="range" min="0" max="2" step="0.05" value="1"><output></output></div>
+        <div class="ctl"><label for="edgeLen">光带长度</label><input id="edgeLen" type="range" min="0.4" max="2" step="0.05" value="1"><output></output></div>
+        <div class="ctl"><label for="edgeAlpha">光带强度</label><input id="edgeAlpha" type="range" min="0" max="2" step="0.05" value="1"><output></output></div>
+        <div class="ctl"><label for="edgeBlur">光带模糊</label><input id="edgeBlur" type="range" min="0.4" max="2" step="0.05" value="1"><output></output></div>
+      </div>
+      <div class="actions">
+        <button class="act" id="copy" type="button">复制参数</button>
+        <button class="act" id="reset" type="button">恢复默认</button>
+        <button class="act" id="theme" type="button">切换页面明暗</button>
+      </div>
+      <pre id="out"></pre>
+    </div>
+  </div>
+  <script type="module" src="./tune.ts"></script>
+</body>
+</html>

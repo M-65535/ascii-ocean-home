@@ -1,0 +1,245 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASCII Ocean Home · 连接 DeepSeek 教程</title>
+    <style>
+      :root {
+        --paper: #f7f8fa;
+        --ink: #24221f;
+        --muted: #6b6f76;
+        --line: rgba(60, 70, 90, 0.16);
+        --accent: #2f63d0;
+        --card: #ffffff;
+        --code-bg: rgba(36, 34, 31, 0.06);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0e1218;
+          --ink: #e8ecf2;
+          --muted: #98a0ad;
+          --line: rgba(255, 255, 255, 0.14);
+          --accent: #8fb2ff;
+          --card: #151a22;
+          --code-bg: rgba(255, 255, 255, 0.08);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--paper);
+        color: var(--ink);
+        font: 15px/1.75 "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+        padding: 48px 20px 72px;
+      }
+      main { max-width: 760px; margin: 0 auto; }
+      h1 {
+        font-family: Georgia, "Songti SC", serif;
+        font-size: 30px; font-weight: 600; letter-spacing: 0.01em;
+        margin: 0 0 6px;
+      }
+      .meta { color: var(--muted); font-size: 13px; margin: 0 0 26px; }
+      .lead {
+        margin: 0 0 30px; padding: 14px 16px;
+        border: 1px solid var(--line); border-radius: 12px;
+        color: var(--muted); font-size: 13.5px;
+      }
+      h2 {
+        font-size: 16px; font-weight: 600;
+        margin: 34px 0 8px; padding-top: 18px;
+        border-top: 1px solid var(--line);
+      }
+      h2:first-of-type { border-top: 0; padding-top: 0; }
+      p { margin: 8px 0; }
+      ol, ul { margin: 8px 0; padding-left: 24px; }
+      li { margin: 6px 0; }
+      code {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        font-size: 0.92em; padding: 1px 5px; border-radius: 5px;
+        background: var(--code-bg);
+      }
+      a { color: var(--accent); }
+      .warn {
+        margin: 14px 0; padding: 12px 14px;
+        border: 1px solid var(--line);
+        background: color-mix(in srgb, var(--accent) 5%, transparent);
+        border-radius: 10px;
+        font-size: 13.5px;
+      }
+
+      /* 示意图：不截真实账号，避免任何 key / 邮箱泄露 */
+      .shot {
+        margin: 16px 0 6px;
+        border: 1px solid var(--line); border-radius: 14px;
+        background: var(--card); overflow: hidden;
+      }
+      .shot-bar {
+        display: flex; align-items: center; gap: 8px;
+        padding: 8px 12px; border-bottom: 1px solid var(--line);
+        font-size: 12px; color: var(--muted);
+        letter-spacing: 0.02em;
+      }
+      .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+      .shot-url {
+        flex: 1; padding: 3px 10px; border-radius: 999px;
+        background: var(--code-bg); font-family: ui-monospace, Menlo, monospace;
+        font-size: 12px; color: var(--muted);
+        overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      }
+      .shot-body { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+      .row-mock {
+        display: flex; align-items: center; gap: 10px;
+        padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+        font-size: 13px;
+      }
+      .key-mock {
+        font-family: ui-monospace, Menlo, Consolas, monospace;
+        letter-spacing: 0.04em;
+      }
+      .btn-mock {
+        margin-left: auto; flex: none;
+        padding: 5px 12px; border-radius: 8px;
+        background: var(--accent); color: #fff;
+        font-size: 12.5px; font-weight: 600;
+        box-shadow: 0 2px 6px rgba(20, 30, 50, 0.18);
+      }
+      .btn-mock.ghost { background: transparent; color: var(--muted); border: 1px solid var(--line); box-shadow: none; }
+      .label-mock { color: var(--muted); font-size: 12.5px; min-width: 74px; }
+      .field-mock {
+        flex: 1; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px;
+        font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px;
+        color: var(--ink); background: var(--code-bg);
+        overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+      }
+      .hl {
+        outline: 2px solid color-mix(in srgb, var(--accent) 65%, transparent);
+        outline-offset: 2px;
+      }
+      .caption { color: var(--muted); font-size: 12.5px; margin: 0 0 22px; }
+
+      .back {
+        display: inline-block; margin-top: 42px;
+        font-size: 13px; text-decoration: none;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>连接 DeepSeek</h1>
+      <p class="meta">ASCII Ocean Home · AI 帮搜配置教程 · 更新于 2026-11-27</p>
+
+      <p class="lead">
+        跟着做大约两分钟。所有截图都是<strong>示意图</strong>，密钥、账号、余额一律用灰色圆点遮住，
+        不会出现任何真实信息。
+      </p>
+
+      <h2>1. 注册并登录 DeepSeek 开放平台</h2>
+      <ol>
+        <li>在浏览器打开 <a href="https://platform.deepseek.com" target="_blank" rel="noreferrer">platform.deepseek.com</a>。</li>
+        <li>用手机号或邮箱注册 / 登录。这个站点是给开发者用的 API 控制台，不是聊天网页。</li>
+      </ol>
+
+      <h2>2. 创建 API Key</h2>
+      <ol>
+        <li>登录后看左侧菜单，进入 <strong>API keys</strong>。</li>
+        <li>点 <strong>创建 API key</strong>，随便起个名字（例如 <code>ascii-ocean</code>）。</li>
+        <li>创建后会显示一串以 <code>sk-</code> 开头的密钥，<strong>它只显示这一次</strong>，立刻复制保存。</li>
+      </ol>
+
+      <div class="shot">
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="shot-url">platform.deepseek.com/api_keys</span>
+        </div>
+        <div class="shot-body">
+          <div class="row-mock hl">
+            <span class="label-mock">名称</span>
+            <span>ascii-ocean</span>
+            <span class="btn-mock ghost">••••</span>
+          </div>
+          <div class="row-mock">
+            <span class="label-mock">API key</span>
+            <span class="key-mock">sk-••••••••••••••••••••</span>
+            <span class="btn-mock">复制</span>
+          </div>
+          <p class="caption" style="margin:4px 0 0">示意图：密钥全部打码，创建后请只保存到你自己的密码管理器中。</p>
+        </div>
+      </div>
+
+      <h2>3. 在设置页填入三项</h2>
+      <p>打开 ASCII Ocean Home 设置 → <strong>首页</strong> → <strong>高级 · AI 接口 / 天气 / 历史与提示语</strong> → <strong>AI 帮搜</strong>：</p>
+      <ul>
+        <li><strong>Base URL</strong> 填 <code>https://api.deepseek.com</code>（不要加 <code>/v1</code> 或 <code>/anthropic</code>）</li>
+        <li><strong>Model</strong>：点右侧的 ▼ 自动拉取，或直接填 <code>deepseek-chat</code>；想用推理模型可填 <code>deepseek-reasoner</code></li>
+        <li><strong>API Key</strong>：粘贴第 2 步复制的 <code>sk-…</code></li>
+      </ul>
+
+      <div class="shot">
+        <div class="shot-bar"><span class="dot"></span><span class="dot"></span><span class="dot"></span>
+          <span class="shot-url">chrome-extension://…/options.html</span>
+        </div>
+        <div class="shot-body">
+          <div class="row-mock">
+            <span class="label-mock">Base URL</span>
+            <span class="field-mock">https://api.deepseek.com</span>
+          </div>
+          <div class="row-mock">
+            <span class="label-mock">Model</span>
+            <span class="field-mock">deepseek-chat</span>
+            <span class="btn-mock ghost">▼</span>
+          </div>
+          <div class="row-mock hl">
+            <span class="label-mock">API Key</span>
+            <span class="field-mock key-mock">sk-••••••••••••••••••••</span>
+          </div>
+          <p class="caption" style="margin:4px 0 0">示意图：Key 输入框内容已打码；填完会自动保存。</p>
+        </div>
+      </div>
+
+      <p>设置页是<strong>随改随存</strong>的，不需要点保存。填完回到新标签页，点搜索框下方的 <strong>AI search</strong> 就能用。</p>
+
+      <h2>4. 其他 OpenAI 兼容服务</h2>
+      <p>
+        AI 帮搜不绑定 DeepSeek：任何提供 <strong>OpenAI 兼容接口</strong>的服务都能用，
+        DeepSeek 只是默认示例。Base URL 的填法是「填到 <code>/chat/completions</code> 之前」，
+        扩展会自己拼上 <code>/chat/completions</code> 和 <code>/models</code>。
+      </p>
+      <ul>
+        <li>结尾不要写 <code>/chat/completions</code>；结尾的 <code>/</code> 会被自动去掉。</li>
+        <li>有的服务需要带 <code>/v1</code>，有的不带，以服务商文档里的「Base URL」为准。</li>
+        <li>常见示例（以各家文档为准）：</li>
+      </ul>
+      <div class="shot">
+        <div class="shot-body">
+          <div class="row-mock"><span class="label-mock">DeepSeek</span><span class="field-mock">https://api.deepseek.com</span></div>
+          <div class="row-mock"><span class="label-mock">OpenAI</span><span class="field-mock">https://api.openai.com/v1</span></div>
+          <div class="row-mock"><span class="label-mock">SiliconFlow</span><span class="field-mock">https://api.siliconflow.cn/v1</span></div>
+          <div class="row-mock"><span class="label-mock">Moonshot</span><span class="field-mock">https://api.moonshot.cn/v1</span></div>
+          <div class="row-mock"><span class="label-mock">阿里云百炼</span><span class="field-mock">https://dashscope.aliyuncs.com/compatible-mode/v1</span></div>
+          <p class="caption" style="margin:4px 0 0">示意图：只填根地址，不填完整接口路径。</p>
+        </div>
+      </div>
+      <div class="warn">
+        第一次换到非 DeepSeek 的地址时，扩展会弹出「访问该网站」的授权框——必须点允许，
+        否则拉模型和 AI 搜索都会失败。如果没弹出或误点了拒绝，先点一下设置页里的 Base URL 输入框再试。
+      </div>
+
+      <h2>5. 常见问题</h2>
+      <ul>
+        <li><strong>提示 401 / Unauthorized</strong>：Key 复制不完整，或创建后又被删除了，重新建一个。</li>
+        <li><strong>提示 402 / Insufficient Balance</strong>：账户余额不足，去 DeepSeek 控制台充值；价格以官网为准。</li>
+        <li><strong>模型列表拉不出来</strong>：可以直接手填 <code>deepseek-chat</code>，不依赖 ▼ 的列表。</li>
+        <li><strong>Key 安全</strong>：Key 只存在你本机的扩展 localStorage（<code>ascii-ocean-home:ai-lab</code>），不写进源码、不进入导出文件；换电脑要重新填。</li>
+      </ul>
+
+      <div class="warn">
+        不要把 API Key 发到聊天群、截图或公开仓库里。如果怀疑泄露，去 DeepSeek 控制台删除旧 Key，再创建一个新的。
+      </div>
+
+      <h2>6. 用到的接口</h2>
+      <p>AI 帮搜走 OpenAI 兼容格式：<code>POST {Base URL}/chat/completions</code>；拉模型列表用 <code>GET {Base URL}/models</code>。请求直接由浏览器发给你填写的服务商，不经过 ASCII Ocean Home 的任何服务器。</p>
+
+      <a class="back" href="options.html">← 返回设置</a>
+    </main>
+  </body>
+</html>

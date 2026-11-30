@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>鱼形设计 · 河豚 / 魔鬼鱼</title>
+<style>
+  :root { color-scheme:light; --paper:#eef2f7; --ink:#1d1c1a; --muted:rgba(29,28,26,.55); --hair:rgba(29,28,26,.14); }
+  html.dark { color-scheme:dark; --paper:#0b0d10; --ink:#e8e3da; --muted:rgba(232,227,218,.55); --hair:rgba(232,227,218,.18); }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 32px 60px; background:var(--paper); color:var(--ink);
+         font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif; }
+  h1 { font-size:19px; margin:0 0 6px; }
+  .sub { color:var(--muted); margin:0 0 22px; }
+  .row { display:flex; gap:20px; flex-wrap:wrap; }
+  .cell { padding:16px; border:1px solid var(--hair); border-radius:14px;
+          background:color-mix(in srgb, var(--ink) 4%, transparent); }
+  .cell h2 { font-size:13px; margin:0 0 4px; }
+  .cell .hint { font-size:12px; color:var(--muted); margin:0 0 12px; }
+  canvas { display:block; width:260px; height:140px; }
+  .foot { margin-top:22px; font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+  <h1>鱼形设计（先定形状，再定量尺寸）</h1>
+  <p class="sub">大画布 · 细点阵，只看轮廓。两个都定下来之后再决定按钮多大。</p>
+  <div class="row">
+    <div class="cell"><h2>白天 · 河豚</h2><p class="hint">圆身 + 一圈小刺 + 短尾</p><canvas id="puffer" width="520" height="280"></canvas></div>
+    <div class="cell"><h2>夜里 · 魔鬼鱼</h2><p class="hint">宽双翼 + 细长尾 + 头部两角</p><canvas id="manta" width="520" height="280"></canvas></div>
+  </div>
+  <p class="foot">点阵 52×28，点 4px；确认轮廓后我再按比例缩进按钮。</p>
+<script>
+const W = 260, H = 140;
+const NX = 52, NY = 28;
+const CW = W / NX, CH = H / NY;
+const R = 3.2;
+
+function draw(id, test, color) {
+  const c = document.getElementById(id);
+  const ctx = c.getContext("2d");
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = color;
+  for (let y = 0; y < NY; y++) {
+    for (let x = 0; x < NX; x++) {
+      const u = (x + 0.5) * CW, v = (y + 0.5) * CH;
+      if (!test(u, v)) continue;
+      ctx.beginPath();
+      ctx.roundRect(u - R / 2, v - R / 2, R, R, 0.8);
+      ctx.fill();
+    }
+  }
+}
+
+/* 河豚：圆一点的身体 + 左扇尾 + 上下小鳍 + 短刺 + 眼睛留空 */
+function puffer(x, y) {
+  const cx = 118, cy = 72;
+  const rx = 40, ry = 37;
+  const nx = (x - cx) / rx;
+  const ny = (y - cy) / ry;
+  if (nx * nx + ny * ny <= 1) {
+    if (Math.hypot(x - (cx + 22), y - (cy - 12)) < 3.6) return false;
+    if (Math.hypot(x - (cx + 22), y - (cy + 12)) < 3.6) return false;
+    return true;
+  }
+  // 扇尾（左）
+  if (x < cx - 36 && x > cx - 60) {
+    const t = (cx - 36 - x) / 24;
+    if (Math.abs(y - cy) <= 3 + t * 12) return true;
+  }
+  // 背鳍 / 臀鳍
+  if (x > cx - 14 && x < cx + 8) {
+    const t = (x - (cx - 14)) / 22;
+    const h = Math.sin(Math.PI * t) * 9;
+    if (y < cy - ry + 6 && y > cy - ry + 6 - h) return true;
+    if (y > cy + ry - 6 && y < cy + ry - 6 + h * 0.8) return true;
+  }
+  // 尖刺：8 个方向上各两根，按网格对齐（避免采样漏掉）
+  for (const [sx, sy] of SPIKES) {
+    if (Math.hypot(x - sx, y - sy) < 3.1) return true;
+  }
+  return false;
+}
+
+/* 河豚的刺：8 个方向 × 两级长度，直接给出格点坐标 */
+const SPIKES = (() => {
+  const out = [];
+  const cx = 118, cy = 72, rx = 40, ry = 37;
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4;
+    for (const r of [1.12, 1.26]) {
+      out.push([cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r]);
+    }
+  }
+  return out;
+})();
+
+/* 魔鬼鱼：直接照搬 src/renderer.ts 里 manta 的俯视剖面 halfWidth(s)，
+   头朝左；头前两小角保留。 */
+function mantaHalfWidth(sp) {
+  if (sp < 0.07) return 0.055 + 0.02 * Math.sin(Math.PI * (sp / 0.07));
+  if (sp < 0.29) {
+    const t = (sp - 0.07) / 0.22;
+    return 0.075 + 0.425 * Math.pow(t, 0.52);
+  }
+  if (sp < 0.62) {
+    const t = (sp - 0.29) / 0.33;
+    return 0.025 + 0.475 * Math.pow(1 - t, 1.5);
+  }
+  const k = (sp - 0.62) / 0.38;
+  return 0.016 * (1 - k) + 0.004 * Math.sin(Math.PI * k);
+}
+
+function manta(x, y) {
+  const L = 132;
+  const x0 = 64;         // 盘面前缘
+  const cy = 70;
+  const v = Math.abs(y - cy) / L;
+  const s = (x - x0) / L;
+  // 去吻：前 10% 不画，盘面直接以宽前缘开始
+  if (s >= 0.075 && s <= 1.02) {
+    // 翼尖前翘：越靠外，采样点越往前取
+    const sEff = s - 0.16 * v * v;
+    if (sEff >= 0.02) {
+      const hw = mantaHalfWidth(Math.min(sEff, 1)) * L * 0.86;
+      if (Math.abs(y - cy) <= hw) return true;
+    }
+  }
+  // 头前两只角：根部两行点，往前一格收成尖
+  const front = x0 + 0.10 * L;
+  const dy = Math.abs(y - cy);
+  const near = (v, target, tol) => Math.abs(v - target) <= tol;
+  if (x > front - 6 && x <= front + 10 && (near(dy, 2.5, 2.6) || near(dy, 7.5, 2.6))) return true;
+  if (x > front - 20 && x <= front - 6 && near(dy, 7.5, 2.6)) return true;
+  // 弯曲尾巴：从盘面右缘出发，先上扬再垂落（按你标的那条红线）
+  for (let t = 0; t <= 1; t += 0.02) {
+    const tx = 142 + 72 * t;
+    const ty = 70 - 22 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + 26 * Math.pow(t, 3);
+    if (Math.hypot(x - tx, y - ty) < 3.0) return true;
+  }
+  return false;
+}
+
+draw("puffer", puffer, "#c98a2e");
+draw("manta", manta, "#5b86d6");
+document.addEventListener("click", () => {
+  document.documentElement.classList.toggle("dark");
+});
+</script>
+</body>
+</html>

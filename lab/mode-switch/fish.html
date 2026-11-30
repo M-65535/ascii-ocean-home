@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>明暗开关 · 长方形双鱼</title>
+<style>
+  :root { color-scheme:light; --paper:#eef2f7; --ink:#1d1c1a; --muted:rgba(29,28,26,.55); --hair:rgba(29,28,26,.14); --accent:#2f63d0; }
+  html.dark { color-scheme:dark; --paper:#0b0d10; --ink:#e8e3da; --muted:rgba(232,227,218,.55); --hair:rgba(232,227,218,.18); --accent:#7a9eff; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:30px 34px 60px; background:var(--paper); color:var(--ink);
+         font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif; }
+  h1 { font-size:19px; margin:0 0 6px; }
+  .sub { color:var(--muted); margin:0 0 22px; }
+  .row { display:flex; gap:22px; align-items:flex-start; flex-wrap:wrap; }
+  .cell { padding:18px; border:1px solid var(--hair); border-radius:14px;
+          background:color-mix(in srgb, var(--ink) 4%, transparent); }
+  .cell .name { font-size:12px; color:var(--muted); margin-bottom:14px; }
+  .stage { display:flex; align-items:center; justify-content:center; gap:26px; height:80px; }
+  .zoom { transform:scale(1.8); transform-origin:center; }
+  canvas.btn { width:76px; height:40px; cursor:pointer; touch-action:none; }
+  .foot { margin-top:24px; font-size:12px; color:var(--muted); }
+</style>
+</head>
+<body>
+  <h1>明暗开关 · 长方形双鱼</h1>
+  <p class="sub">按钮改成长方形，里面白天一条鱼、夜里另一条；点阵、粒子变形、边缘光沿用现方案。</p>
+  <div class="row">
+    <div class="cell">
+      <div class="name">64 × 36 · 实尺</div>
+      <div class="stage"><canvas id="a" class="btn" width="152" height="80"></canvas></div>
+    </div>
+    <div class="cell">
+      <div class="name">放大 1.8×</div>
+      <div class="stage"><div class="zoom"><canvas id="b" class="btn" width="152" height="80"></canvas></div></div>
+    </div>
+  </div>
+  <p class="foot">点击或按住左右拖动切换；白天=暖色小鱼，夜里=冷色鲨鱼。</p>
+
+<script>
+const W = 76, H = 40, R = 14;
+const NX = 38, NY = 20;            // 点阵密度（横向 26 列）
+const CW = W / NX, CH = H / NY;
+
+/* ---------- 形状函数：定稿版（坐标先换算到 260×140 的设计空间） ---------- */
+function toDesign(x, y) {
+  return [(x / W) * 260, (y / H) * 140];
+}
+const SPIKES = (() => {
+  const out = [];
+  const cx = 118, cy = 72, rx = 40, ry = 37;
+  for (let k = 0; k < 8; k++) {
+    const a = (k * Math.PI) / 4;
+    for (const r of [1.12, 1.26]) out.push([cx + Math.cos(a) * rx * r, cy + Math.sin(a) * ry * r]);
+  }
+  return out;
+})();
+function pufferAt(x, y) {
+  const cx = 118, cy = 72, rx = 40, ry = 37;
+  const nx = (x - cx) / rx, ny = (y - cy) / ry;
+  if (nx * nx + ny * ny <= 1) {
+    if (Math.hypot(x - (cx + 22), y - (cy - 12)) < 3.6) return false;
+    if (Math.hypot(x - (cx + 22), y - (cy + 12)) < 3.6) return false;
+    return true;
+  }
+  if (x < cx - 36 && x > cx - 60) {
+    const t = (cx - 36 - x) / 24;
+    if (Math.abs(y - cy) <= 3 + t * 12) return true;
+  }
+  if (x > cx - 14 && x < cx + 8) {
+    const t = (x - (cx - 14)) / 22;
+    const h = Math.sin(Math.PI * t) * 9;
+    if (y < cy - ry + 6 && y > cy - ry + 6 - h) return true;
+    if (y > cy + ry - 6 && y < cy + ry - 6 + h * 0.8) return true;
+  }
+  for (const [sx, sy] of SPIKES) if (Math.hypot(x - sx, y - sy) < 3.1) return true;
+  return false;
+}
+function mantaHalfWidth(sp) {
+  if (sp < 0.07) return 0.055 + 0.02 * Math.sin(Math.PI * (sp / 0.07));
+  if (sp < 0.29) { const t = (sp - 0.07) / 0.22; return 0.075 + 0.425 * Math.pow(t, 0.52); }
+  if (sp < 0.62) { const t = (sp - 0.29) / 0.33; return 0.025 + 0.475 * Math.pow(1 - t, 1.5); }
+  const k = (sp - 0.62) / 0.38;
+  return 0.016 * (1 - k) + 0.004 * Math.sin(Math.PI * k);
+}
+function mantaAt(x, y) {
+  const L = 132, x0 = 64, cy = 70;
+  const v = Math.abs(y - cy) / L;
+  const sp = (x - x0) / L;
+  if (sp >= 0.075 && sp <= 1.02) {
+    const sEff = sp - 0.16 * v * v;
+    if (sEff >= 0.02) {
+      const hw = mantaHalfWidth(Math.min(sEff, 1)) * L * 0.86;
+      if (Math.abs(y - cy) <= hw) return true;
+    }
+  }
+  const front = x0 + 0.10 * L;
+  const dy = Math.abs(y - cy);
+  const near = (a, b, tol) => Math.abs(a - b) <= tol;
+  if (x > front - 6 && x <= front + 10 && (near(dy, 2.5, 2.6) || near(dy, 7.5, 2.6))) return true;
+  if (x > front - 20 && x <= front - 6 && near(dy, 7.5, 2.6)) return true;
+  for (let t = 0; t <= 1; t += 0.02) {
+    const tx = 142 + 72 * t;
+    const ty = 70 - 22 * Math.sin(Math.PI * Math.min(1, t * 1.15)) + 26 * Math.pow(t, 3);
+    if (Math.hypot(x - tx, y - ty) < 3.0) return true;
+  }
+  return false;
+}
+function dayFish(u, v) { const [dx, dy] = toDesign(u * W, v * H); return pufferAt(dx, dy); }
+function nightFish(u, v) { const [dx, dy] = toDesign(u * W, v * H); return mantaAt(dx, dy); }
+
+const COL_DAY = { dot: "#c98a2e", edge: "rgba(230,168,58," };
+const COL_NIGHT = { dot: "#cfe0ff", edge: "rgba(150,190,255," };
+
+/* ---------- 采样成点 ---------- */
+function sample(shape) {
+  const pts = [];
+  for (let y = 0; y < NY; y++) {
+    for (let x = 0; x < NX; x++) {
+      const u = (x + 0.5) / NX;
+      const v = (y + 0.5) / NY;
+      if (shape(u, v)) pts.push({ x: (x + 0.5) * CW, y: (y + 0.5) * CH });
+    }
+  }
+  return pts;
+}
+const DAY = sample(dayFish).sort((a, b) => a.x - b.x || a.y - b.y);
+const NIGHT = sample(nightFish).sort((a, b) => a.x - b.x || a.y - b.y);
+const COUNT = Math.max(DAY.length, NIGHT.length);
+const SLOTS = Array.from({ length: COUNT }, (_, k) => {
+  // t=0（夜）→ 魔鬼鱼，t=1（昼）→ 河豚
+  const a = NIGHT[Math.min(NIGHT.length - 1, Math.floor((k * NIGHT.length) / COUNT))] || DAY[0];
+  const b = DAY[Math.min(DAY.length - 1, Math.floor((k * DAY.length) / COUNT))] || NIGHT[0];
+  return { ax: a.x, ay: a.y, bx: b.x, by: b.y, delay: Math.random() * 0.25, spin: (Math.random() * 2 - 1) * 0.5 };
+});
+
+/* ---------- 圆角矩形轮廓（用于边缘光） ---------- */
+function perimeterAt(u) {
+  const inset = 1, rr = R - 1, w = W - 2, h = H - 2;
+  const lineX = w - 2 * rr, lineY = h - 2 * rr, arc = (Math.PI * rr) / 2;
+  const total = 2 * lineX + 2 * lineY + 4 * arc;
+  let d = ((u % 1) + 1) % 1 * total;
+  const segs = [
+    () => [inset + rr + d, inset],
+    () => { const a = -Math.PI / 2 + (d / arc) * (Math.PI / 2); return [inset + w - rr + Math.cos(a) * rr, inset + rr + Math.sin(a) * rr]; },
+    () => [inset + w, inset + rr + d],
+    () => { const a = (d / arc) * (Math.PI / 2); return [inset + w - rr + Math.cos(a) * rr, inset + h - rr + Math.sin(a) * rr]; },
+    () => [inset + w - rr - d, inset + h],
+    () => { const a = Math.PI / 2 + (d / arc) * (Math.PI / 2); return [inset + rr + Math.cos(a) * rr, inset + h - rr + Math.sin(a) * rr]; },
+    () => [inset, inset + h - rr - d],
+    () => { const a = Math.PI + (d / arc) * (Math.PI / 2); return [inset + rr + Math.cos(a) * rr, inset + rr + Math.sin(a) * rr]; },
+  ];
+  const lens = [lineX, arc, lineY, arc, lineX, arc, lineY, arc];
+  for (let i = 0; i < lens.length; i++) {
+    if (d <= lens[i]) { const f = d; d = f; return segs[i](); }
+    d -= lens[i];
+  }
+  return [inset + rr, inset];
+}
+
+function lerp(a, b, k) { return a + (b - a) * k; }
+function smooth(x) { x = Math.min(1, Math.max(0, x)); return x * x * (3 - 2 * x); }
+
+/* ---------- 绘制 ---------- */
+function create(canvas) {
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(2, 0, 0, 2, 0, 0);
+  let t = 1, target = 1, raf = 0, drag = false, sx = 0, st = 0, moved = 0;
+
+  function paint() {
+    ctx.clearRect(0, 0, W, H);
+    // 底板
+    ctx.beginPath(); ctx.roundRect(0.5, 0.5, W - 1, H - 1, R);
+    ctx.fillStyle = t < 0.5 ? "#12161c" : "#f8fbff";
+    ctx.fill();
+    ctx.strokeStyle = t < 0.5 ? "rgba(255,255,255,0.10)" : "rgba(40,70,120,0.14)";
+    ctx.lineWidth = 1; ctx.stroke();
+
+    // 点
+    const env = Math.sin(Math.PI * t);
+    const dot = t < 0.5 ? COL_NIGHT.dot : COL_DAY.dot;
+    const dotMix = t < 0.5 ? COL_NIGHT.dot : COL_DAY.dot;
+    for (const s of SLOTS) {
+      const local = Math.min(1, Math.max(0, (t - s.delay) / (1 - s.delay || 1)));
+      const e = smooth(local);
+      let x = lerp(s.ax, s.bx, e);
+      let y = lerp(s.ay, s.by, e);
+      const ang = s.spin * env;
+      const dx = x - W / 2, dy = y - H / 2;
+      x = W / 2 + dx * Math.cos(ang) - dy * Math.sin(ang);
+      y = H / 2 + dx * Math.sin(ang) + dy * Math.cos(ang);
+      ctx.globalAlpha = 0.9;
+      ctx.fillStyle = dotMix;
+      ctx.fillRect(x - CW * 0.34, y - CH * 0.34, CW * 0.68, CH * 0.68);
+    }
+    ctx.globalAlpha = 1;
+
+    // 边缘光：夜里在左下，白天在右上
+    const u0 = 0.75 + 0.425 * smooth(t);
+    const half = lerp(0.16, 0.13, t) * 2;
+    const c = t < 0.5 ? COL_NIGHT.edge : COL_DAY.edge;
+    ctx.save();
+    ctx.lineCap = "round";
+    if (t < 0.5) ctx.globalCompositeOperation = "lighter";
+    for (const pass of [{ w: 2.0, blur: 6, a: 0.20 }, { w: 0.9, blur: 3, a: 0.34 }]) {
+      ctx.shadowBlur = pass.blur;
+      ctx.shadowColor = c + (pass.a * 1.6) + ")";
+      ctx.strokeStyle = c + pass.a + ")";
+      ctx.lineWidth = pass.w;
+      const steps = 14;
+      for (let i = 0; i < steps; i++) {
+        const u = u0 - half + (i / steps) * half * 2;
+        const p1 = perimeterAt(u);
+        const p2 = perimeterAt(u + half * 2 / steps);
+        ctx.globalAlpha = Math.exp(-2.6 * (((i / steps) * 2 - 1)) ** 2) * pass.a;
+        ctx.beginPath(); ctx.moveTo(p1[0], p1[1]); ctx.lineTo(p2[0], p2[1]); ctx.stroke();
+      }
+    }
+    ctx.restore();
+  }
+
+  function animate() {
+    cancelAnimationFrame(raf);
+    const step = () => {
+      t += (target - t) * 0.22;
+      if (Math.abs(target - t) < 0.002) { t = target; paint(); return; }
+      paint();
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  canvas.addEventListener("pointerdown", (e) => { drag = true; moved = 0; sx = e.clientX; st = t; });
+  window.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const d = e.clientX - sx;
+    moved = Math.max(moved, Math.abs(d));
+    t = Math.min(1, Math.max(0, st + d / 56));
+    target = t; paint();
+  });
+  window.addEventListener("pointerup", () => {
+    if (!drag) return;
+    drag = false;
+    target = moved < 4 ? (t > 0.5 ? 0 : 1) : t >= 0.5 ? 1 : 0;
+    animate();
+  });
+
+  paint();
+  return { set(tv) { t = target = tv; paint(); } };
+}
+
+const a = create(document.getElementById("a"));
+const b = create(document.getElementById("b"));
+</script>
+</body>
+</html>

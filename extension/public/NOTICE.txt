@@ -1,0 +1,80 @@
+ASCII Ocean Home - third-party notices
+==================================
+
+This extension is a derivative work of the projects listed below.
+Their copyright notices are reproduced here as required by the MIT License.
+
+1. ascii-sharks - ocean and character rendering engine
+   https://github.com/stackedlol/ascii-sharks
+   Copyright (c) 2026 drewdi
+   Licensed under the MIT License.
+
+   The upstream project renders fish and sharks as ASCII characters on a
+   canvas. This extension adds the new tab page, the settings page, themes
+   and fonts, weather / search engines / AI assist / history, the guided
+   tour, and the side shark <-> QR code effect.
+
+2. qrcode-generator - local QR encoding
+   https://github.com/kazuhikoarase/qrcode-generator
+   Copyright (c) 2009 Kazuhiko Arase
+   Licensed under the MIT License.
+
+   "QR Code" is a registered trademark of DENSO WAVE INCORPORATED.
+   http://www.denso-wave.com/qrcode/faqpatent-e.html
+
+The full MIT License text covering both works is in LICENSE.txt,
+shipped alongside this file.
+
+
+3. Bundled fonts - SIL Open Font License 1.1
+   The following font files are shipped in fonts/ together with their
+   original OFL license text (fonts/OFL-*.txt). They are used unmodified.
+
+   Geist / Geist Mono          Copyright 2024 The Geist Project Authors
+                               fonts/OFL-Geist.txt
+   Instrument Sans             Copyright 2022 The Instrument Sans Project Authors
+                               fonts/OFL-InstrumentSans.txt
+   Inter                       Copyright 2020 The Inter Project Authors
+                               fonts/OFL-Inter.txt
+   Literata                    Copyright 2017 The Literata Project Authors
+                               fonts/OFL-Literata.txt
+   Newsreader                  Copyright 2020 The Newsreader Project Authors
+                               fonts/OFL-Newsreader.txt
+   Public Sans                 Copyright 2015 The Public Sans Project Authors
+                               fonts/OFL-PublicSans.txt
+   Source Serif 4              Copyright 2014 The Source Serif 4 Project Authors
+                               fonts/OFL-SourceSerif4.txt
+
+   Each OFL text is reproduced in full next to the font files. The SIL Open
+   Font License permits bundling and redistribution provided the fonts are
+   not sold by themselves and the reserved font names are respected.
+
+
+4. Name and marks
+
+   The name "ASCII Ocean Home", the icon files under icons/ and the
+   project's visual identity are not licensed under the MIT license.
+   A derivative distribution must use its own name and icon so that it
+   is not mistaken for an official release of this project.
+
+
+MIT License
+-----------
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>鱼群一览</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px 28px;
+    background: #f2f6fb; color: #1d1c1a;
+    font: 15px/1.6 "Microsoft YaHei", system-ui, sans-serif;
+  }
+  #grid { display: grid; grid-template-columns: repeat(4, 420px); gap: 10px 8px; justify-content: start; }
+  .tile { display: grid; justify-items: center; margin-bottom: 6px; }
+  .label { display: grid; justify-items: center; gap: 4px; margin-bottom: 4px; }
+  .name-cn { font: 600 30px "Source Serif 4", "Noto Serif SC", "Songti SC", serif; letter-spacing: .08em; }
+  .name-en { font: 500 11px/1 "Inter", system-ui, sans-serif; letter-spacing: .32em; color: rgba(29,28,26,.55); }
+  .rule { width: 46px; height: 1px; background: rgba(29,28,26,.22); }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+  <div id="grid"></div>
+  <script type="module" src="./showcase.ts"></script>
+</body>
+</html>

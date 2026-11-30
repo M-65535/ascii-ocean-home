@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>渲染器 · 蝠鲼取形</title>
+<style>
+  :root { color-scheme:light; --paper:#eef2f7; --ink:#1d1c1a; --muted:rgba(29,28,26,.55); --hair:rgba(29,28,26,.14); }
+  html.dark { color-scheme:dark; --paper:#0b0d10; --ink:#e8e3da; --muted:rgba(232,227,218,.55); --hair:rgba(232,227,218,.18); }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 32px 60px; background:var(--paper); color:var(--ink);
+         font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif; }
+  h1 { font-size:19px; margin:0 0 6px; }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  .row { display:flex; gap:18px; flex-wrap:wrap; align-items:flex-end; }
+  .box { border:1px solid var(--hair); border-radius:14px; padding:12px;
+         background:color-mix(in srgb, var(--ink) 4%, transparent); }
+  .box .cap { font-size:12px; color:var(--muted); margin-bottom:8px; }
+  canvas { display:block; }
+</style>
+</head>
+<body>
+  <h1>渲染器里的蝠鲼</h1>
+  <p class="sub">直接调用 src/renderer，看它在不同尺寸下的真实形态——这就是要照搬的形状。</p>
+  <div class="row">
+    <div class="box"><div class="cap">160px 高</div><canvas id="a" width="180" height="320"></canvas></div>
+    <div class="box"><div class="cap">96px 高</div><canvas id="b" width="140" height="200"></canvas></div>
+    <div class="box"><div class="cap">48px 高（接近按钮尺寸）</div><canvas id="c" width="90" height="110"></canvas></div>
+  </div>
+  <script type="module" src="./manta-render.ts"></script>
+</body>
+</html>

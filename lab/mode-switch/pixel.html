@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>明暗开关 · 像素图标 × 优雅交互</title>
+<style>
+  :root {
+    color-scheme: light;
+    --paper:#eef2f7; --ink:#1d1c1a; --muted:rgba(29,28,26,.55);
+    --hair:rgba(29,28,26,.14); --accent:#2f63d0;
+  }
+  html.dark {
+    color-scheme: dark;
+    --paper:#0b0d10; --ink:#e8e3da; --muted:rgba(232,227,218,.55);
+    --hair:rgba(232,227,218,.18); --accent:#7a9eff;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:30px 34px 60px; background:var(--paper); color:var(--ink);
+         font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif; }
+  h1 { font-size:19px; margin:0 0 6px; }
+  .sub { color:var(--muted); margin:0 0 22px; }
+  .grid { display:flex; flex-wrap:wrap; gap:16px; }
+  .cell { width:200px; padding:14px; border:1px solid var(--hair); border-radius:14px;
+          background:color-mix(in srgb, var(--ink) 4%, transparent); cursor:pointer; }
+  .cell .name { font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .cell .src { font-size:11px; color:var(--muted); opacity:.75; margin-bottom:14px; min-height:16px; }
+  .stage { display:flex; align-items:center; justify-content:center; gap:22px; height:56px; }
+  .zoomed { transform:scale(1.7); transform-origin:center; }
+
+  .face { width:36px; height:36px; border-radius:11px; border:1px solid var(--hair);
+          background:color-mix(in srgb, var(--paper) 80%, var(--ink) 6%);
+          display:grid; place-items:center; position:relative; overflow:hidden;
+          color:var(--ink); }
+  .face svg { width:22px; height:22px; display:block; shape-rendering:crispEdges; }
+  .l-sun, .l-moon { position:absolute; inset:7px; display:grid; place-items:center;
+                    transition: transform 300ms cubic-bezier(.34,1.56,.64,1), opacity 240ms ease; }
+  .l-moon { opacity:0; transform:rotate(60deg) scale(.55); }
+  .cell.night .l-sun { opacity:0; transform:rotate(-90deg) scale(.4); }
+  .cell.night .l-moon { opacity:1; transform:none; }
+
+  /* 极简：去掉边框和底色 */
+  .face.minimal { border-color:transparent; background:transparent; }
+
+  /* 圆形 / 菱形扩散：夜层从中心长出 */
+  .face.reveal .l-sun, .face.reveal .l-moon { inset:7px;
+    transition: clip-path 420ms cubic-bezier(.4,0,.2,1), transform 300ms ease, opacity 200ms ease; }
+  .face.reveal .l-moon { opacity:1; transform:none;
+    clip-path: circle(0% at 50% 50%); }
+  .cell.night .face.reveal .l-moon { clip-path: circle(78% at 50% 50%); }
+  .cell.night .face.reveal .l-sun { opacity:1; transform:none; }
+  .face.reveal.diamond .l-moon { clip-path: polygon(50% 50%,50% 50%,50% 50%,50% 50%); }
+  .cell.night .face.reveal.diamond .l-moon { clip-path: polygon(50% -30%,130% 50%,50% 130%,-30% 50%); }
+
+  /* 主题控制器：带边框盒，图标对转 */
+  .face.daisy { border-radius:9px; background:color-mix(in srgb, var(--ink) 7%, transparent); }
+  .face.daisy .l-sun, .face.daisy .l-moon { transition: transform 280ms ease, opacity 220ms ease; }
+  .cell.night .face.daisy .l-sun { transform:rotate(180deg) scale(.2); }
+  .face.daisy .l-moon { transform:rotate(-180deg) scale(.2); }
+  .cell.night .face.daisy .l-moon { transform:none; }
+
+  /* 轨道：像素图标坐在滑块上 */
+  .track { width:62px; height:30px; border-radius:15px; background:var(--muted); position:relative;
+           transition:background 240ms ease; }
+  .cell.night .track { background:#4a5568; }
+  .track .knob { position:absolute; top:2px; left:2px; width:26px; height:26px; border-radius:50%;
+                 background:var(--paper); display:grid; place-items:center;
+                 transition:transform 300ms cubic-bezier(.34,1.56,.64,1); }
+  .track .knob svg { width:15px; height:15px; }
+  .cell:not(.night) .track .knob { transform:translateX(32px); }
+  .track .knob .l-moon, .track .knob .l-sun { inset:5.5px; }
+  .foot { margin-top:26px; font-size:12px; color:var(--muted); line-height:1.7; }
+  button.act { margin-top:18px; font-size:12px; padding:6px 12px; border-radius:8px;
+               border:1px solid var(--hair); background:transparent; color:var(--ink); cursor:pointer; }
+</style>
+</head>
+<body>
+  <h1>像素图标 × 优雅交互</h1>
+  <p class="sub">图标统一换成方块像素，交互沿用各库的经典做法。点卡片切换状态，36px 实尺 + 1.7× 放大。</p>
+  <div class="grid" id="grid"></div>
+  <p class="foot">像素图标为本项目自绘（11×11 方块网格）；交互参考 shadcn/ui、Magic UI、daisyUI、常见轨道开关。</p>
+  <button class="act" id="page-theme" type="button">切换页面明暗</button>
+
+<script>
+/* 11×11 方块网格：太阳 = 圆盘 + 四向光点；月亮 = 圆盘挖去偏移圆 */
+function iconSVG(kind) {
+  const N = 11, C = 5;
+  let rects = "";
+  for (let y = 0; y < N; y++) {
+    for (let x = 0; x < N; x++) {
+      const dx = x - C, dy = y - C;
+      const r2 = dx * dx + dy * dy;
+      let on = false;
+      if (kind === "sun") {
+        on = r2 <= 3.2 * 3.2;
+        if (!on) {
+          const ax = Math.abs(dx), ay = Math.abs(dy);
+          on = (ax === 0 && ay >= 4 && ay <= 5) || (ay === 0 && ax >= 4 && ax <= 5);
+        }
+      } else {
+        const bx = x - (C + 2), by = y - (C - 1);
+        on = r2 <= 3.4 * 3.4 && (bx * bx + by * by) > 3.2 * 3.2;
+      }
+      if (on) rects += `<rect x="${x}" y="${y}" width="1" height="1"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 ${N} ${N}" fill="currentColor" aria-hidden="true">${rects}</svg>`;
+}
+
+const SUN = iconSVG("sun");
+const MOON = iconSVG("moon");
+
+const items = [
+  { name: "像素圆形扩散", src: "Magic UI 交互 · 像素图标", cls: "", kind: "reveal" },
+  { name: "像素菱形扩散", src: "Magic UI 交互 · 像素图标", cls: "diamond", kind: "reveal" },
+  { name: "像素主题控制器", src: "daisyUI 交互 · 像素图标", cls: "", kind: "daisy" },
+  { name: "像素轨道开关", src: "轨道交互 · 像素图标", cls: "", kind: "track" },
+];
+
+const grid = document.getElementById("grid");
+for (const it of items) {
+  const cell = document.createElement("div");
+  cell.className = "cell";
+  let stage = "";
+  if (it.kind === "track") {
+    const t = `<div class="track"><div class="knob"><span class="l-sun">${SUN}</span><span class="l-moon">${MOON}</span></div></div>`;
+    stage = t + `<div class="zoomed">${t}</div>`;
+  } else {
+    const face = `<div class="face ${it.kind} ${it.cls}"><span class="l-sun">${SUN}</span><span class="l-moon">${MOON}</span></div>`;
+    stage = face + `<div class="zoomed">${face}</div>`;
+  }
+  cell.innerHTML = `<div class="name">${it.name}</div><div class="src">${it.src}</div><div class="stage">${stage}</div>`;
+  cell.addEventListener("click", () => cell.classList.toggle("night"));
+  grid.append(cell);
+}
+
+document.getElementById("page-theme").addEventListener("click", () => {
+  document.documentElement.classList.toggle("dark");
+});
+</script>
+</body>
+</html>

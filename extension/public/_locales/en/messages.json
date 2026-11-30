@@ -1,0 +1,10 @@
+{
+  "extName": {
+    "message": "ASCII Ocean Home",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "An ASCII ocean on every new tab — search, weather and AI search in one place.",
+    "description": "Short description shown in the store"
+  }
+}

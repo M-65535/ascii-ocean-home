@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>鱼名样式对比</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 28px 30px; background: #f2f6fb; color: #1d1c1a;
+         font: 15px/1.6 "Microsoft YaHei", system-ui, sans-serif; }
+  h1 { font-size: 22px; margin: 0 0 18px; }
+  #row { display: flex; gap: 26px; align-items: flex-start; }
+  .tile { width: 360px; display: grid; justify-items: center; gap: 6px;
+          padding: 14px 10px 4px; border: 1px solid rgba(29,28,26,.08); border-radius: 12px; }
+  .tile .tag { font-size: 12px; color: rgba(29,28,26,.45); }
+  canvas.art { display: block; }
+  .serif { font: 600 30px "Source Serif 4", "Noto Serif SC", "Songti SC", serif; letter-spacing: .06em; }
+  .latin-small { font: 500 11px/1 "Inter", system-ui, sans-serif; letter-spacing: .3em; text-transform: uppercase; color: rgba(29,28,26,.55); }
+  .rule { width: 46px; height: 1px; background: rgba(29,28,26,.25); }
+</style>
+</head>
+<body>
+  <h1>鱼名样式对比</h1>
+  <div id="row"></div>
+  <script type="module" src="./names.ts"></script>
+</body>
+</html>

@@ -1,0 +1,471 @@
+/* ── AI 帮搜：新标签页的附加层 ───────────────────────────────────────────
+   主体用 .ai- 前缀；另外刻意覆盖了 .stage（整块上移）和 .engine-wrap
+   （引擎按钮与 AI 键、右侧图标同一条中心线）两处首页样式。
+   颜色全部走首页已有的 CSS 变量（--sel / --glow / --glass-rgb / --paper），
+   换色系、切深浅色时自动跟随。 */
+
+.ai-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 4px;
+  border: 1px solid var(--rim-line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-serif);
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+  padding: 3px 10px;
+  cursor: pointer;
+  transition:
+    margin-left 340ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    color 140ms ease,
+    border-color 180ms ease,
+    background 180ms ease;
+}
+.composer.is-ai .ai-chip { margin-left: -12px; }
+.ai-chip:hover { color: var(--ink); }
+.ai-chip[aria-pressed="true"] {
+  color: var(--sel);
+  border-color: color-mix(in srgb, var(--sel) 55%, transparent);
+  background: rgba(var(--glow), 0.08);
+}
+
+/* ── AI 模式：整块上移，把视觉中心让给结果 ───────────────────────────────
+   搜索框、eyebrow、大字、kbd 同属 .stage；AI 模式给它加一段上移动画，
+   结果面板就有更多垂直空间，视线自然落到结果上。 */
+.stage {
+  transition: transform 460ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.stage.is-ai {
+  transform: translateY(calc(-4vh - clamp(72px, 14vh, 160px)));
+}
+@media (prefers-reduced-motion: reduce) {
+  .stage { transition: none; }
+}
+
+/* ── AI 模式的引擎切换动效 ───────────────────────────────────────────────
+   默认：[BING v] [AI search] [v(隐藏)]
+   AI  ：引擎选择器淡出并收窄 → AI search 左移到它的位置 → 右侧淡出一个小 v。
+   反向退出时完全反过来。 */
+.engine-wrap {
+  /* 行内盒会把引擎按钮往下顶 2px；改成 flex 居中，和 AI 键、右侧图标同一条中心线。 */
+  display: flex;
+  align-items: center;
+  max-width: var(--engine-w, 96px);
+  overflow: hidden;
+  transition:
+    max-width 340ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 160ms ease 200ms;
+}
+.composer.is-ai .engine-wrap {
+  max-width: 0;
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    max-width 340ms cubic-bezier(0.22, 0.61, 0.36, 1),
+    opacity 120ms ease;
+}
+.ai-engine {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 26px;
+  margin-left: 2px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  opacity: 0;
+  transform: translateX(-4px);
+  pointer-events: none;
+  transition:
+    opacity 180ms ease,
+    transform 180ms ease,
+    margin-left 180ms ease,
+    color 140ms ease,
+    background 140ms ease;
+}
+.ai-engine svg { width: 13px; height: 13px; }
+.composer.is-ai .ai-engine {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  margin-left: -8px; /* 收掉和 AI 键之间的 flex gap，贴在一起 */
+  transition-delay: 260ms;
+}
+.ai-engine:hover { color: var(--ink); background: rgba(255, 255, 255, 0.42); }
+html.dark .ai-engine:hover { background: rgba(255, 255, 255, 0.08); }
+
+.ai-reply {
+  --warn: #b03a3a;
+  position: absolute;
+  top: calc(100% + 14px);
+  left: 0;
+  right: 0;
+  z-index: 12;
+  margin: 0;
+  padding: 15px 17px 12px;
+  text-align: left;
+  /* 材质照搜索历史卡片（.history）原样搬：同一套 fill / 边 / 阴影 / 磨砂。 */
+  border: 1px solid rgba(var(--glow), 0.22);
+  border-radius: 20px;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--glass-rgb) / var(--glass-a)),
+    rgb(var(--glass-deep-rgb) / calc(var(--glass-a) * 0.4))
+  );
+  -webkit-backdrop-filter:
+    blur(calc(var(--glass-a) * 163.64px))
+    saturate(calc(1 + var(--glass-a) * 2.273))
+    brightness(calc(1 + var(--glass-a) * 0.545))
+    contrast(calc(1 - var(--glass-a) * 0.227))
+    var(--glass-lens, blur(0px));
+  backdrop-filter:
+    blur(calc(var(--glass-a) * 163.64px))
+    saturate(calc(1 + var(--glass-a) * 2.273))
+    brightness(calc(1 + var(--glass-a) * 0.545))
+    contrast(calc(1 - var(--glass-a) * 0.227))
+    var(--glass-lens, blur(0px));
+  box-shadow:
+    0 0 0 1px rgba(var(--glow), 0.08),
+    0 0 24px rgba(var(--glow), 0.12),
+    0 16px 44px rgba(30, 35, 45, 0.14),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7);
+  max-height: calc(100vh - 200px);
+  overflow: hidden;
+  /* 首页的 .ui 是 pointer-events: none，只有 composer 自己开了 auto；
+     这层面板是后插进来的兄弟节点，必须单独恢复，否则看得见滚不动。 */
+  pointer-events: auto;
+  /* 字体：拉丁字符走 ASCII Serif（本机字体优先，否则 Source Serif 4），
+     汉字落到 Noto Serif SC（设置页里用的思源宋体）。 */
+  font-family: var(--font-serif);
+  /* 头 / 正文 / 页脚固定，只有结果列表滚动，页脚永远不会被裁掉 */
+  display: flex;
+  flex-direction: column;
+}
+.ai-reply > .reply-head,
+.ai-reply > .reply-text,
+.ai-reply > .reply-foot { flex: none; }
+
+/* 未配置 Key：钥匙图标 + 三步提示，把空白区填起来。 */
+.ai-setup {
+  display: flex; align-items: center; gap: 20px;
+  padding: 10px 4px 18px;
+}
+.ai-setup[hidden] { display: none; }
+.ai-setup .setup-art {
+  flex: 0 0 auto; width: 92px; height: 92px;
+  color: var(--muted); opacity: 0.8;
+}
+.ai-setup .setup-art svg { width: 100%; height: 100%; }
+.ai-setup .setup-steps {
+  list-style: none; margin: 0; padding: 0;
+  display: flex; flex-direction: column; gap: 10px;
+}
+.ai-setup .setup-steps li {
+  display: flex; align-items: flex-start; gap: 10px;
+  font-size: 13px; line-height: 1.45; color: var(--muted);
+}
+.ai-setup .setup-steps .n {
+  flex: 0 0 auto; width: 20px; height: 20px; margin-top: -1px;
+  display: grid; place-items: center;
+  border-radius: 50%; border: 1px solid currentColor;
+  font-size: 11px; font-variant-numeric: tabular-nums;
+  color: var(--accent);
+}
+html.dark .ai-reply {
+  --warn: #ff9b9b;
+}
+.ai-reply[hidden] { display: none; }
+
+.ai-reply .reply-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-serif);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.ai-reply .reply-head .dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--sel);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--sel) 18%, transparent);
+}
+.ai-reply.is-streaming .reply-head .dot { animation: ai-dot-pulse 1.2s ease-in-out infinite; }
+@keyframes ai-dot-pulse { 50% { opacity: 0.35; } }
+.ai-reply .reply-head .model {
+  margin-left: auto;
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+.ai-reply .reply-text {
+  margin: 10px 0 0;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.ai-reply .reply-text:empty { display: none; }
+.ai-reply .reply-text.is-waiting { color: var(--muted); }
+
+.ai-reply .suggest-wrap {
+  position: relative;
+  margin-top: 12px;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.ai-reply .suggest {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  padding-right: 2px;
+  transition: opacity 180ms ease, transform 180ms ease;
+}
+.ai-reply .suggest::-webkit-scrollbar { display: none; }
+.ai-reply .suggest[hidden] { display: none; }
+.ai-reply .suggest-empty {
+  margin: 0;
+  padding: 22px 8px;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+/* 「N more ↓」：和首页三处隐藏滚动区同一套提示 */
+.ai-reply .ai-more {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  z-index: 3;
+  font-family: var(--font-serif);
+  font-size: 10px;
+  letter-spacing: 0.02em;
+  line-height: 1.4;
+  color: var(--muted);
+  padding: 2px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--rim-line);
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  box-shadow: 0 2px 8px rgba(30, 35, 45, 0.12);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.ai-reply .ai-more[hidden] { display: none; }
+
+.ai-reply .suggest-row {
+  flex: 0 0 auto;
+  border: 1px solid var(--hair);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.3);
+  padding: 10px 12px;
+  overflow: hidden;
+  transition: border-color 160ms ease, background 160ms ease;
+}
+html.dark .ai-reply .suggest-row { background: rgba(255, 255, 255, 0.03); }
+.ai-reply .suggest-row:hover {
+  border-color: color-mix(in srgb, var(--sel) 32%, var(--rim-line));
+  background: rgba(var(--glow), 0.06);
+}
+.ai-reply .suggest-q {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  text-align: left;
+  padding: 0;
+  cursor: pointer;
+}
+.ai-reply .suggest-q .n {
+  flex: none;
+  color: var(--sel);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10px;
+}
+.ai-reply .suggest-q .q-text { flex: 1; min-width: 0; line-height: 1.45; }
+.ai-reply .suggest-q .go {
+  flex: none;
+  align-self: center;
+  color: var(--muted);
+  font-size: 12px;
+  opacity: 0;
+  transform: translateX(-2px);
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+.ai-reply .suggest-row:hover .suggest-q .go { opacity: 1; transform: none; }
+
+.ai-reply .engines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0 22px;
+  align-items: center;
+}
+.ai-reply .eng {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--rim-line);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--font-serif);
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  padding: 3px 9px 3px 4px;
+  cursor: pointer;
+  transition: color 130ms ease, background 130ms ease, border-color 130ms ease,
+    transform 130ms ease;
+}
+.ai-reply .eng:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--sel) 45%, var(--rim-line));
+}
+.ai-reply .eng .site-dot {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 17px;
+  height: 17px;
+  border-radius: 5px;
+  font-family: var(--font-serif);
+  font-size: 8.5px;
+  font-weight: 600;
+  background: rgba(var(--glow), 0.13);
+  color: var(--sel);
+}
+html.dark .ai-reply .eng .site-dot { background: rgba(var(--glow), 0.18); }
+.ai-reply .eng .arrow { font-size: 10px; opacity: 0.75; }
+.ai-reply .eng.is-primary {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--sel), color-mix(in srgb, var(--sel) 82%, #000));
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--sel) 26%, transparent);
+}
+html.dark .ai-reply .eng.is-primary { color: #0b0d10; }
+.ai-reply .eng.is-primary .site-dot { background: rgba(255, 255, 255, 0.26); color: inherit; }
+html.dark .ai-reply .eng.is-primary .site-dot { background: rgba(0, 0, 0, 0.14); color: inherit; }
+.ai-reply .eng.is-primary:hover { filter: brightness(1.06); }
+
+.ai-reply .eng-group { display: inline-flex; align-items: stretch; transition: transform 130ms ease; }
+.ai-reply .eng-group:hover { transform: translateY(-1px); }
+.ai-reply .eng-group .eng {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  border-right: 0;
+}
+.ai-reply .eng-group .eng-add,
+.ai-reply .eng-group .eng-ok {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  padding: 0;
+  border: 1px solid var(--rim-line);
+  border-left: 0;
+  border-radius: 0 8px 8px 0;
+  background: transparent;
+  color: var(--muted);
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+  transition: color 130ms ease, background 130ms ease, border-color 130ms ease;
+}
+.ai-reply .eng-group .eng-add:hover {
+  color: var(--sel);
+  background: rgba(var(--glow), 0.1);
+  border-color: color-mix(in srgb, var(--sel) 45%, var(--rim-line));
+}
+.ai-reply .eng-group .eng-add.is-primary {
+  color: #fff;
+  border-color: transparent;
+  background: linear-gradient(180deg, var(--sel), color-mix(in srgb, var(--sel) 82%, #000));
+}
+html.dark .ai-reply .eng-group .eng-add.is-primary { color: #0b0d10; }
+.ai-reply .eng-group .eng-ok {
+  cursor: default;
+  color: var(--sel);
+  background: rgba(var(--glow), 0.06);
+}
+.ai-reply .eng-group .eng-ok.is-primary {
+  color: #fff;
+  border-color: transparent;
+  background: color-mix(in srgb, var(--sel) 72%, transparent);
+}
+html.dark .ai-reply .eng-group .eng-ok.is-primary { color: #0b0d10; }
+.ai-reply .eng-group.is-added .eng,
+.ai-reply .eng-group.is-added .eng-ok { border-style: dashed; }
+
+.ai-reply .reply-foot {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--hair);
+}
+.ai-reply .reply-foot button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid var(--rim-line);
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+  transition: color 140ms ease, background 140ms ease;
+}
+.ai-reply .reply-foot button svg { width: 13px; height: 13px; flex: none; }
+.ai-reply .reply-foot button:hover {
+  color: var(--ink);
+  background: rgba(var(--glow), 0.08);
+}
+.ai-reply .reply-foot .meta {
+  margin-left: auto;
+  align-self: center;
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+.ai-reply.is-error .reply-head .dot {
+  background: var(--warn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--warn) 18%, transparent);
+}
+.ai-reply.is-error .reply-text { color: var(--warn); }
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-reply, .ai-reply .suggest-row { transition: none; }
+  .ai-reply.is-streaming .reply-head .dot { animation-duration: 3s; }
+}

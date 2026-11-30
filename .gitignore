@@ -1,0 +1,35 @@
+# 依赖与构建产物
+node_modules/
+dist-extension/
+dist-lab/
+release/
+_archive/
+old-build-*/
+.impeccable/
+
+# 本地研究 / 素材（不属于产品）
+charts/
+/video/
+# 视频方案是文档，不是素材：忽略目录里的媒体，保留 markdown
+docs/video/*
+!docs/video/*.md
+original/
+icon/
+iPhone-Duo-*/
+/*.png
+/*.html
+!/index.html
+/*.mjs
+
+# 含本机路径的内部笔记
+NOTES.md
+HANDOFF.md
+PREFERENCES.md
+
+# 系统
+.DS_Store
+Thumbs.db
+
+# 本地实验页（含真实 API Key，永远不要入库）
+ai-composer-lab*.html
+*-lab.html

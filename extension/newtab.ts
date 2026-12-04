@@ -83,6 +83,10 @@ let engine: OceanEngine | null = null;
 requestAnimationFrame(() => {
   setTimeout(() => {
     engine = new OceanEngine(canvas, sharks);
+    // ?debug=1 时把引擎挂到 window，录屏/排查时可以读世界状态（截帧脚本用）
+    if (new URLSearchParams(location.search).has("debug")) {
+      (window as unknown as { __oceanEngine?: OceanEngine }).__oceanEngine = engine;
+    }
     // 引擎读的是 URL 上的 theme，万一期间切过主题，这里对齐一次
     engine.setLight(!document.documentElement.classList.contains("dark"));
     syncPalette();
@@ -1874,7 +1878,7 @@ function defaultIconFingerprint(): Promise<Uint8ClampedArray | null> {
     img.onload = () => resolve(iconFingerprint(img));
     img.onerror = () => resolve(null);
     img.src = api.runtime.getURL(
-      `_favicon/?pageUrl=${encodeURIComponent(DEFAULT_ICON_URL)}&size=32`,
+      `_favicon/?pageUrl=${encodeURIComponent(DEFAULT_ICON_URL)}&size=${ICON_SIZE}`,
     );
     window.setTimeout(() => resolve(null), 3000);
   });
@@ -1904,7 +1908,7 @@ function faviconUrl(link: QuickLink): string | null {
   const api = (globalThis as ChromeRuntimeLike).chrome;
   if (!api?.runtime?.getURL) return null;
   return api.runtime.getURL(
-    `_favicon/?pageUrl=${encodeURIComponent(link.url)}&size=32`,
+    `_favicon/?pageUrl=${encodeURIComponent(link.url)}&size=${ICON_SIZE}`,
   );
 }
 
@@ -1923,6 +1927,73 @@ function rgbToHsl(r: number, g: number, b: number): [number, number, number] {
   else if (max === g) h = ((b - r) / d + 2) / 6;
   else h = ((r - g) / d + 4) / 6;
   return [h * 360, s, l];
+}
+
+interface IconShape {
+  /** 不透明像素占整块画布的比例。满幅徽标接近 1，镂空字形远低于它。 */
+  coverage: number;
+  /** 不透明像素里明显偏暗 / 明显偏亮的比例。 */
+  dark: number;
+  light: number;
+}
+
+/**
+ * 量一下图标的形状特征：覆盖度 + 明暗两端的占比。
+ *
+ * 只看"有没有颜色"分不出两类图标——Kimi 是黑底白字的满幅徽标，几乎没有彩色，
+ * 但直接按单色剪影整块染色会把白字吃掉；GitHub 是镂空的纯字形，剪影才对。
+ * 差别在覆盖度和明暗分布：徽标满幅铺开且同时有暗底与亮字，字形则覆盖率低、
+ * 只有一种明度。
+ */
+function iconShape(ctx: CanvasRenderingContext2D, size: number): IconShape {
+  const data = ctx.getImageData(0, 0, size, size).data;
+  const total = size * size;
+  let opaque = 0;
+  let dark = 0;
+  let light = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 128) continue;
+    opaque += 1;
+    const lum = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+    if (lum < 60) dark += 1;
+    else if (lum > 200) light += 1;
+  }
+  if (!opaque) return { coverage: 0, dark: 0, light: 0 };
+  return { coverage: opaque / total, dark: dark / opaque, light: light / opaque };
+}
+
+/** 满幅 + 暗底亮字 → 双色徽标，必须保留内部对比，不能整块染色。 */
+function isTwoToneBadge(shape: IconShape): boolean {
+  return shape.coverage > 0.6 && shape.light > 0.05 && shape.dark > 0.2;
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
+  const m = l - c / 2;
+  const [r, g, b] =
+    h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x]
+      : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x];
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+}
+
+/**
+ * 双色徽标：按明度把暗部映射到强调色的深端、亮部映射到浅端。
+ * 白字仍是亮的，黑底仍在暗端，形状没丢；色相跟着当前主题走。
+ */
+function tintTwoTone(ctx: CanvasRenderingContext2D, size: number, hue: number) {
+  const image = ctx.getImageData(0, 0, size, size);
+  const data = image.data;
+  const [dr, dg, db] = hslToRgb(hue, 0.45, 0.3);
+  const [lr, lg, lb] = hslToRgb(hue, 0.7, 0.93);
+  for (let i = 0; i < data.length; i += 4) {
+    if (data[i + 3] < 8) continue;
+    const t = (data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114) / 255;
+    data[i] = dr + (lr - dr) * t;
+    data[i + 1] = dg + (lg - dg) * t;
+    data[i + 2] = db + (lb - db) * t;
+  }
+  ctx.putImageData(image, 0, 0);
 }
 
 /**
@@ -1949,10 +2020,15 @@ function isMonochromeIcon(ctx: CanvasRenderingContext2D, size: number): boolean 
 }
 
 /**
- * 把图标改成当前色系的强调色：
+ * 图标处理：
  *  - 单色图标 → 实心剪影（source-in 只保留 alpha 形状）
- *  - 彩色图标 → 先去掉自身颜色（saturation + 灰），再用强调色重新上色，
- *    保留原来的明暗层次。
+ *  - 彩色图标 → 保留原色，只轻降饱和并加一点顶部高光。
+ *
+ * 以前对彩色图标做 saturation 去色 + color 整体重染，结果是「白 logo + 彩色
+ * 圆角底」这类图标（Kimi、B站、DeepSeek）logo 和底色变成同一色相、只剩明度
+ * 差，32px 下糊成一团色块。保留原色即可分辨。
+ *
+ * 绘制尺寸不超过源图：从 32px 源图放大到 64 只会更糊。
  */
 function tintIcon(img: HTMLImageElement): { src: string; hue: number } | null {
   const canvas = document.createElement("canvas");
@@ -1960,24 +2036,30 @@ function tintIcon(img: HTMLImageElement): { src: string; hue: number } | null {
   canvas.height = ICON_SIZE;
   const ctx = canvas.getContext("2d");
   if (!ctx) return null;
-  ctx.drawImage(img, 0, 0, ICON_SIZE, ICON_SIZE);
+  const natural = Math.max(img.naturalWidth || ICON_SIZE, img.naturalHeight || ICON_SIZE);
+  const drawSize = Math.min(ICON_SIZE, natural);
+  const offset = (ICON_SIZE - drawSize) / 2;
+  const draw = (filter: string) => {
+    ctx.clearRect(0, 0, ICON_SIZE, ICON_SIZE);
+    ctx.imageSmoothingQuality = "high";
+    ctx.filter = filter;
+    ctx.drawImage(img, offset, offset, drawSize, drawSize);
+    ctx.filter = "none";
+  };
+  draw("none");
   const hue = accentHue();
   if (isMonochromeIcon(ctx, ICON_SIZE)) {
-    // 浅强调色剪影：不是一块实心深色
-    ctx.globalCompositeOperation = "source-in";
-    ctx.fillStyle = `hsl(${hue} 62% 64%)`;
-    ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+    if (isTwoToneBadge(iconShape(ctx, ICON_SIZE))) {
+      // 黑底白字这类满幅徽标：整块染色会把字吃掉，按明度做双色映射
+      tintTwoTone(ctx, ICON_SIZE, hue);
+    } else {
+      // 镂空字形：浅强调色剪影（不是一块实心深色）
+      ctx.globalCompositeOperation = "source-in";
+      ctx.fillStyle = `hsl(${hue} 62% 64%)`;
+      ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+    }
   } else {
-    ctx.globalCompositeOperation = "saturation";
-    ctx.fillStyle = "#808080";
-    ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
-    ctx.globalCompositeOperation = "color";
-    ctx.fillStyle = `hsl(${hue} 55% 61%)`;
-    ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
-    // 提亮一档，让彩色图标也轻下来
-    ctx.globalCompositeOperation = "source-atop";
-    ctx.fillStyle = "rgba(255, 255, 255, 0.16)";
-    ctx.fillRect(0, 0, ICON_SIZE, ICON_SIZE);
+    draw("saturate(0.85)");
   }
   // 顶部高光：给图标一点玻璃/光感（只作用在已有像素上）
   const gloss = ctx.createLinearGradient(0, 0, 0, ICON_SIZE);

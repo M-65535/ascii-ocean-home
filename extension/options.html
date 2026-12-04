@@ -136,10 +136,58 @@
       .side-qr.is-left { left: 0; }
       .side-qr.is-right { right: 0; }
       .side-qr.is-on { pointer-events: auto; cursor: pointer; }
+      /* 点开其中一块码：浮到屏幕中央放大，再点任意处收回 */
+      .side-qr-zoom {
+        position: fixed; inset: 0; z-index: 80;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 14px;
+        cursor: pointer;
+      }
+      .side-qr-zoom[hidden] { display: none; }
+      /* 整屏毛玻璃在弱 GPU 上是这个浮层最贵的一笔，而且它盖在整张设置页
+         上，有些机器每帧都要重算。这里只用一层压暗，不做模糊：观感差别很小，
+         但放大动画彻底不依赖背景采样了。 */
+      .side-qr-zoom-scrim {
+        position: absolute; inset: 0;
+        background: rgba(12, 14, 18, 0.6);
+      }
+      .side-qr-zoom canvas {
+        position: relative;
+        background: #fff;
+        border-radius: 16px;
+        /* 飞行时不带阴影：一层大阴影跟着 scale 走，每帧都要重新光栅化。
+           落定之后再补上，肉眼几乎看不出来。 */
+        will-change: transform;
+      }
+      .side-qr-zoom.is-settled canvas {
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+      }
+      .side-qr-zoom-cap {
+        position: relative;
+        font-family: var(--font-serif); font-size: 13px; letter-spacing: 0.04em;
+        color: #fff; background: rgba(12, 14, 18, 0.55);
+        padding: 6px 14px; border-radius: 999px;
+      }
       @media (max-width: 1099px) { .side-qr { display: none !important; } }
       .side-sharks { cursor: pointer; }
-      .side-sharks.is-left { left: 0; }
+      .side-sharks.is-left {
+        left: 0;
+        /* 二维码展开时它要跟着卡片一起左移并淡出 */
+        transition:
+          filter 220ms ease,
+          transform var(--qr-slide-ms, 520ms) cubic-bezier(0.45, 0.05, 0.2, 1.12),
+          opacity 460ms ease;
+      }
       .side-sharks.is-right { right: 0; }
+      /* 二维码展开：整张设置卡左移，右边让出放码的地方；左边那条鲨鱼一起让开 */
+      body.qr-focus main { transform: translateX(calc(-1 * var(--qr-shift, 0px))); }
+      body.qr-focus .side-sharks.is-left {
+        transform: translateX(calc(-1 * var(--qr-shift, 0px)));
+        opacity: 0;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        main, .side-sharks.is-left { transition: none; }
+      }
       /* 暗色下引擎的墨是浅色，同样的不透明度会比正文还亮，再压一档 */
       :root.dark .side-sharks { opacity: 0.3; }
       /* 卡片那一层是 0.2 磨砂：鱼游到卡片背后会透出一点影子，正是想要的 */
@@ -172,6 +220,9 @@
       main {
         position: relative; z-index: 1; max-width: 1180px;
         margin: 40px auto 56px; padding: 40px 44px 56px;
+        /* 二维码展开时整卡左移，和两侧鲨鱼的动画同一条曲线 */
+        /* 时长按位移算（--qr-slide-ms），落位带一点回弹，不要硬停 */
+        transition: transform var(--qr-slide-ms, 520ms) cubic-bezier(0.45, 0.05, 0.2, 1.12);
         border: 1px solid rgba(255, 255, 255, 0.72); border-radius: 24px;
         /* 半透明底，不再做背景模糊：整张卡片铺 backdrop-filter 时，
            两侧鲨鱼每帧都会让整块重算，1080p 下会掉到 ~50fps。 */
@@ -321,7 +372,8 @@
       }
       .page-meta a { color: var(--muted); text-decoration: none; transition: color .15s ease; }
       .page-meta a:hover { color: var(--accent); }
-      .page-meta .soon { opacity: .6; }
+      /* 鲨鱼在 1100px 以下不画，提示跟着一起收掉 */
+      @media (max-width: 1099px) { .page-meta .side-hint { display: none; } }
       /* 站点链接与素材署名之间加一条分隔线 */
       .page-meta .meta-sep {
         width: 100%;
@@ -1450,8 +1502,9 @@
       <footer class="page-meta" aria-label="关于">
         <a href="privacy.html" target="_blank" rel="noreferrer">隐私政策</a>
         <a href="#" id="guide-open" class="meta-link" role="button">使用引导</a>
-        <!-- TODO: 开源后把这段换成仓库地址链接 -->
-        <span class="soon">GitHub 仓库 · 即将开放</span>
+        <a href="https://github.com/M-65535/ascii-ocean-home" target="_blank" rel="noreferrer"
+          >GitHub 仓库</a
+        >
         <hr class="meta-sep" />
         <a
           href="https://github.com/stackedlol/ascii-sharks"
@@ -1462,6 +1515,8 @@
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer"
           >地理编码 © OpenStreetMap contributors</a
         >
+        <hr class="meta-sep" />
+        <span class="side-hint">点一下侧边的鲨鱼试试看</span>
       </footer>
 
       <form id="settings">

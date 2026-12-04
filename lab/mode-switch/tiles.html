@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>二维码下方第四块 · 图形靶场</title>
+<style>
+  :root { color-scheme:light; --paper:#eef2f7; --ink:#1d1c1a; --muted:rgba(29,28,26,.55); --hair:rgba(29,28,26,.14); --accent:#2f63d0; }
+  html.dark { color-scheme:dark; --paper:#0b0d10; --ink:#e8e3da; --muted:rgba(232,227,218,.55); --hair:rgba(232,227,218,.18); --accent:#6f9bff; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:28px 32px 60px; background:var(--paper); color:var(--ink);
+         font:14px/1.5 system-ui,"Microsoft YaHei",sans-serif; }
+  header { display:flex; align-items:flex-start; gap:16px; justify-content:space-between; }
+  h1 { font-size:19px; margin:0 0 6px; }
+  .sub { color:var(--muted); margin:0 0 22px; max-width:760px; }
+  button { font:inherit; font-size:13px; padding:6px 12px; border-radius:999px;
+           border:1px solid var(--hair); background:transparent; color:var(--ink); cursor:pointer; }
+  .row { display:flex; gap:16px; flex-wrap:wrap; }
+  .cell { padding:14px 16px 18px; border:1px solid var(--hair); border-radius:14px;
+          background:color-mix(in srgb, var(--ink) 4%, transparent); }
+  .cell h2 { font-size:13px; margin:0 0 2px; }
+  .cell .hint { font-size:12px; color:var(--muted); margin:0 0 12px; }
+  .strip { display:flex; align-items:flex-end; gap:18px; }
+  .tile { display:flex; flex-direction:column; align-items:center; gap:6px; }
+  .tile canvas { display:block; background:#fff; border-radius:3px; }
+  .tile.big canvas { border-radius:8px; }
+  .cap { font-size:10px; line-height:1.2; color:var(--accent); opacity:.75; white-space:nowrap; }
+  .size { font-size:10px; color:var(--muted); }
+  .foot { margin-top:22px; font-size:12px; color:var(--muted); max-width:760px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>二维码下面第四块的图形</h1>
+    <p class="sub">
+      三档尺寸按真实规则渲染：图案占块宽 72%，格子取整，白底就是那块面板。
+      20px = 1366 宽侧栏里的实际大小，60px = 中间档，120px = 1920 宽下的实际大小。
+      每块下面那行小字就是「点击回到鲨鱼」。
+    </p>
+  </div>
+  <button id="theme">切换深色</button>
+</header>
+
+<div class="row" id="grid"></div>
+
+<p class="foot">
+  入选标准：缩到 20px 还认得出、跟旁边二维码的点阵质感一致、不会被误认成第五个码。
+</p>
+
+<script>
+const SHAPES = [
+  { key: "disc", name: "圆点", hint: "现在用的版本", rows: [
+    "...###...",
+    "..#####..",
+    ".#######.",
+    "#########",
+    "#########",
+    "#########",
+    ".#######.",
+    "..#####..",
+    "...###...",
+  ]},
+  { key: "ring", name: "圆环", hint: "空心，像一枚按钮（9×9）", rows: [
+    "...###...",
+    ".#######.",
+    ".##...##.",
+    "##.....##",
+    "##.....##",
+    "##.....##",
+    ".##...##.",
+    ".#######.",
+    "...###...",
+  ]},
+  { key: "ring-fine", name: "圆环（细）", hint: "15×15，环宽一格 · 现在用的", factor: 0.9, rows: [
+    ".....#####.....",
+    "...#########...",
+    "..####...####..",
+    ".###.......###.",
+    ".##.........##.",
+    "###.........###",
+    "##...........##",
+    "##...........##",
+    "##...........##",
+    "###.........###",
+    ".##.........##.",
+    ".###.......###.",
+    "..####...####..",
+    "...#########...",
+    ".....#####.....",
+  ]},
+  { key: "diamond", name: "菱形", hint: "棱角分明", rows: [
+    "....#....",
+    "...###...",
+    "..#####..",
+    ".#######.",
+    "#########",
+    ".#######.",
+    "..#####..",
+    "...###...",
+    "....#....",
+  ]},
+  { key: "drop", name: "水滴", hint: "上方收成一点", rows: [
+    "....#....",
+    "...###...",
+    "..#####..",
+    ".#######.",
+    "#########",
+    "#########",
+    ".#######.",
+    "..#####..",
+    "...###...",
+  ]},
+  { key: "left", name: "左箭头", hint: "上一版用的", rows: [
+    ".#...",
+    "##...",
+    "#####",
+    "##...",
+    ".#...",
+  ]},
+  { key: "chevron", name: "尖括号", hint: "左尖，无尾", rows: [
+    "...#...",
+    "..##...",
+    ".###...",
+    "####...",
+    ".###...",
+    "..##...",
+    "...#...",
+  ]},
+  { key: "triangle", name: "上三角", hint: "最简洁的方向感", rows: [
+    "...#...",
+    "..###..",
+    ".#####.",
+    "#######",
+    "#######",
+    "#######",
+    "#######",
+  ]},
+  { key: "cross", name: "叉号", hint: "「关掉」的意思", rows: [
+    "##...##",
+    "###.###",
+    ".#####.",
+    "..###..",
+    ".#####.",
+    "###.###",
+    "##...##",
+  ]},
+  { key: "house", name: "房子", hint: "「回到首页」", rows: [
+    "...#...",
+    "..###..",
+    ".#####.",
+    "#######",
+    ".#...#.",
+    ".#...#.",
+    ".#...#.",
+  ]},
+  { key: "fin", name: "鲨鱼鳍", hint: "点题，但小尺寸偏抽象", rows: [
+    ".........",
+    ".........",
+    "......##.",
+    ".....###.",
+    "....####.",
+    "...#####.",
+    "..######.",
+    ".#####...",
+    "..###....",
+  ]},
+];
+
+const SIZES = [20, 60, 120];
+const DPR = 2;
+
+function drawTile(size, rows, factor) {
+  const canvas = document.createElement("canvas");
+  canvas.width = size * DPR;
+  canvas.height = size * DPR;
+  canvas.style.width = size + "px";
+  canvas.style.height = size + "px";
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#fbfdff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const px = canvas.width;
+  const unit = Math.max(1, Math.round((px * (factor ?? 0.72)) / rows.length));
+  const span = unit * rows.length;
+  const ox = Math.round((px - span) / 2);
+  const oy = Math.round((px - span) / 2);
+  ctx.fillStyle = "#2f63d0";
+  for (let y = 0; y < rows.length; y++) {
+    for (let x = 0; x < rows[y].length; x++) {
+      if (rows[y][x] === "#") ctx.fillRect(ox + x * unit, oy + y * unit, unit, unit);
+    }
+  }
+  return canvas;
+}
+
+const grid = document.getElementById("grid");
+for (const shape of SHAPES) {
+  const cell = document.createElement("div");
+  cell.className = "cell";
+  cell.innerHTML = `<h2>${shape.name}</h2><p class="hint">${shape.hint}</p>`;
+  const strip = document.createElement("div");
+  strip.className = "strip";
+  for (const size of SIZES) {
+    const tile = document.createElement("div");
+    tile.className = "tile" + (size >= 120 ? " big" : "");
+    tile.append(drawTile(size, shape.rows, shape.factor));
+    const cap = document.createElement("div");
+    cap.className = "cap";
+    cap.textContent = "点击回到鲨鱼";
+    const label = document.createElement("div");
+    label.className = "size";
+    label.textContent = size + "px";
+    tile.append(cap, label);
+    strip.append(tile);
+  }
+  cell.append(strip);
+  grid.append(cell);
+}
+
+document.getElementById("theme").addEventListener("click", () => {
+  document.documentElement.classList.toggle("dark");
+});
+</script>
+</body>
+</html>

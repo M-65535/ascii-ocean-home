@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "__MSG_extName__",
-  "version": "0.4.232",
+  "version": "0.4.233",
   "default_locale": "en",
   "description": "__MSG_extDescription__",
   "icons": {
@@ -13,7 +13,17 @@
   "chrome_url_overrides": { "newtab": "newtab.html" },
   "options_page": "options.html",
   "permissions": ["favicon"],
-  "optional_host_permissions": ["https://*/*"],
+  "optional_host_permissions": [
+    "https://yandex.ru/*",
+    "https://api.deepseek.com/*",
+    "https://api.openai.com/*",
+    "https://api.moonshot.cn/*",
+    "https://dashscope.aliyuncs.com/*",
+    "https://api.siliconflow.cn/*",
+    "https://openrouter.ai/*",
+    "https://api.groq.com/*",
+    "https://api.mistral.ai/*"
+  ],
   "host_permissions": [
     "https://myip.ipip.net/*",
     "https://photon.komoot.io/*",

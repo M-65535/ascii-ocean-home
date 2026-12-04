@@ -36,7 +36,7 @@
 
 **关于联网**：没有账号、没有云同步、没有统计；设置、历史与 AI Key 只保存在本机。只有下面几件事会发出数据：搜索词发给所选搜索引擎；IP 城市与坐标发给 ipip、Photon；天气取自 Open-Meteo；图片发给搜狗 / Yandex；提示词发给你自己配置的 AI 服务。
 
-> **状态**：0.4.232 已在 Microsoft Edge 加载项商店上架。版本记录见 [Releases](https://github.com/M-65535/ascii-ocean-home/releases)。
+> 状态：已发布到 Microsoft Edge 加载项商店。版本记录见 [Releases](https://github.com/M-65535/ascii-ocean-home/releases)。
 
 ## 快速开始
 
@@ -61,7 +61,7 @@ npm run build:extension
 
 - 设置：点首页左上角的齿轮，或从扩展管理页进入「扩展选项」。
 - AI 帮搜：点搜索框里的 **AI search** 芯片，或直接以 `?` 开头输入。
-- 别移动 `dist-extension/` 目录。扩展 ID 由路径推导，移动后会变成另一个扩展，本地设置不跟过去。
+- 不要移动 `dist-extension/` 目录。扩展 ID 由路径推导，移动后会被视为另一个扩展，本地设置不会跟随。
 - 重新构建之后，回扩展管理页点一次刷新。
 
 ### 直接下载
@@ -70,7 +70,9 @@ npm run build:extension
 
 ### 商店安装
 
-已在 Microsoft Edge 加载项商店上架，搜索 **ASCII Ocean Home** 即可。刚上架时商店的搜索索引要过一阵才收录，搜不到的话从 Releases 侧载，或者用商店里的直链。
+在 Edge 的扩展商店（扩展 → 获取扩展）里搜 `ASCII Ocean Home`。
+
+新发布时商店索引存在延迟，可能暂时检索不到。此时可从 [Releases](https://github.com/M-65535/ascii-ocean-home/releases) 下载 zip 包侧载。
 
 ## 界面
 
@@ -101,7 +103,7 @@ npm run build:extension
 
 <p align="center"><sub>右下角开关：白天河豚 ⇄ 夜里魔鬼鱼；平时贴右收起，悬停或键盘聚焦才滑出</sub></p>
 
-背景是一片实时演算的字符海，鱼群从边缘游入，鲨鱼穿行，水面有缓慢的暗流。它只做背景，不挡操作。
+背景是一片实时演算的字符海，鱼群从边缘游入，鲨鱼穿行，水面有缓慢的暗流。它只作背景，不遮挡操作。
 
 ## 键盘
 
@@ -179,13 +181,13 @@ index.html + demo.ts  仅 npm run dev 用的演示页
 <details>
 <summary>AI 帮搜必须配 Key 吗？</summary>
 
-是。扩展不预置任何 Key，也没有内置密钥。需要你在设置页填入自己的 DeepSeek 或兼容 OpenAI 接口的服务，Key 只存本机。不配置时 AI 模式会给出三步指引。
+是。扩展不内置 Key，需要你在设置页填入自己的 DeepSeek 或兼容 OpenAI 接口的服务，Key 只存本机。不配置时 AI 模式会给出三步指引。
 </details>
 
 <details>
 <summary>天气一直显示「—°」怎么办？</summary>
 
-首次安装要先做一次 IP 定位、把城市转成坐标、再取天气，冷启动可能要等几秒。成功后缓存 30 分钟，之后再打开是秒出。加载失败后点一下天气卡即可重试。
+首次安装需依次完成 IP 定位、城市转换坐标与天气请求，冷启动通常需要数秒。成功后缓存 30 分钟，之后打开可直接读取。加载失败时点击天气卡可重试。
 </details>
 
 <details>
@@ -197,7 +199,7 @@ index.html + demo.ts  仅 npm run dev 用的演示页
 <details>
 <summary>怎么加常用站点、调引擎顺序？</summary>
 
-首页快捷入口那一行最后有一个 `+` 磁贴，点开填名称和地址即可；要换顺序直接拖动磁贴。搜索引擎的顺序在设置页「搜索引擎」里拖动，取消勾选就是不在首页出现。
+首页快捷入口行末有一个 `+` 磁贴，点击后填写名称与地址；拖动磁贴可调整顺序。搜索引擎的顺序在设置页「搜索引擎」中拖动调整，取消勾选即不在首页显示。
 </details>
 
 <details>
@@ -218,4 +220,4 @@ index.html + demo.ts  仅 npm run dev 用的演示页
 
 Copyright (c) 2026 M-65535 · 代码以 MIT 许可发布，见 [LICENSE](LICENSE)。
 
-「ASCII Ocean Home」这个名称、图标与版权声明不随该许可授权——二次分发请使用你自己的名称和图标，避免让人误以为是官方版本。
+「ASCII Ocean Home」这个名称、图标与版权声明不随该许可授权。二次分发请使用你自己的名称和图标，避免让人误以为是官方版本。

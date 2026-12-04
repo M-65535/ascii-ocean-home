@@ -1,5 +1,6 @@
 # 依赖与构建产物
 node_modules/
+dist/
 dist-extension/
 dist-lab/
 release/
@@ -33,3 +34,16 @@ Thumbs.db
 # 本地实验页（含真实 API Key，永远不要入库）
 ai-composer-lab*.html
 *-lab.html
+
+# v44 工具链：卡片二进制资产不入库（脚本 / HTML / cards.json / fonts 保留）
+tools/video-v44/cards/*.png
+tools/video-v44/cards/masks/
+tools/video-v44/cards/slabs/
+tools/video-v44/cards/sweeps/
+tools/video-v44/cards/edge-profile/
+tools/video-v44/cards/.edge-profile/
+tools/video-v44/**/__pycache__/
+tools/video-v44/cards/range/
+tools/video-v44/cards/range.html
+tools/docs/
+*.bluegraded

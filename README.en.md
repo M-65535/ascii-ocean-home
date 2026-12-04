@@ -36,7 +36,7 @@ A Manifest V3 new tab extension that puts search, weather and AI on one page:
 
 **On networking:** there is no account, no cloud sync and no analytics. Settings, history and your AI key stay on this machine. Data leaves it only for these jobs: search terms go to the engine you picked, your IP-based city and coordinates to ipip and Photon, weather comes from Open-Meteo, images go to Sogou or Yandex, and prompts go to the AI service you configured.
 
-> **Status:** 0.4.232 is live on the Microsoft Edge Add-ons store. Version history lives in [Releases](https://github.com/M-65535/ascii-ocean-home/releases).
+> Status: published on the Microsoft Edge Add-ons store. Version history lives in [Releases](https://github.com/M-65535/ascii-ocean-home/releases).
 
 ## Quick start
 
@@ -70,7 +70,9 @@ Get the packaged zip from [Releases](https://github.com/M-65535/ascii-ocean-home
 
 ### Store install
 
-It is live on the Microsoft Edge Add-ons store; search for **ASCII Ocean Home**. A freshly published listing takes a while to enter the store's search index, so if it does not turn up yet, sideload it from Releases or use the store's direct link.
+Search for `ASCII Ocean Home` in Edge's add-ons store (Extensions → Get extensions).
+
+New listings take time to enter the store's search index. If it is not listed yet, download the zip from [Releases](https://github.com/M-65535/ascii-ocean-home/releases) and load it unpacked.
 
 ## Screens
 
@@ -219,5 +221,5 @@ The ocean and character-rendering engine comes from [ascii-sharks](https://githu
 Copyright (c) 2026 M-65535 · Released under the MIT license; see [LICENSE](LICENSE).
 
 The name "ASCII Ocean Home", its icon and the copyright line above are not granted by that
-license — if you redistribute a derivative, use your own name and icon so nobody mistakes it
+license. If you redistribute a derivative, use your own name and icon so nobody mistakes it
 for an official build.

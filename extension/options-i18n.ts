@@ -16,7 +16,8 @@ const EN: Record<string, string> = {
   "背景鱼群": "Ocean life",
   "备份": "Backup",
   "隐私政策": "Privacy policy",
-  "GitHub 仓库 · 即将开放": "GitHub repo · coming soon",
+  "GitHub 仓库": "GitHub repo",
+  "点一下侧边的鲨鱼试试看": "Click the shark at the side",
   // 页脚的来源署名（ascii-sharks · MIT · drewdi）中英通用，不进词典
   "设置分区": "Settings sections",
   "关于": "About",

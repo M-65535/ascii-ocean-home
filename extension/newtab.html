@@ -1557,6 +1557,12 @@
         left: 0;
         z-index: 2;
         width: 100%;
+        /* 和 .composer / .image-panel 同一套玻璃：--panel-a 在那边定义，
+           这里不继承（不在同一元素上），必须自己声明，否则 fill 和
+           backdrop-filter 里的 calc(var(--panel-a) …) 整条失效 → 全透。 */
+        --panel-a: var(--glass-a);
+        --lens: clamp(0, calc((0.2 - var(--panel-a)) * 5), 1);
+        --glass-k: clamp(0, calc(var(--panel-a) * 4.545), 1);
         opacity: 0;
         transform: translateY(10px) scale(0.985);
         pointer-events: none;
@@ -2287,7 +2293,8 @@
         margin-right: 4px;
         padding: 0;
         border: 0;
-        border-radius: 8px;
+        /* 圆形：和发送键、引擎胶囊同一套收口，悬停底色不会是个小圆角方块 */
+        border-radius: 50%;
         background: transparent;
         color: var(--muted);
         cursor: pointer;
@@ -2316,7 +2323,7 @@
       .image-btn {
         display: grid; place-items: center;
         width: 26px; height: 26px; padding: 0;
-        border: 0; border-radius: 8px; background: transparent;
+        border: 0; border-radius: 50%; background: transparent;
         color: var(--muted); cursor: pointer;
         transition: background 160ms ease, color 160ms ease;
       }
@@ -2483,10 +2490,11 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 6px 9px;
-        margin-left: -9px;
+        padding: 6px 10px;
+        margin-left: -10px;
         border: 0;
-        border-radius: 7px;
+        /* 胶囊：半径取够大，高度变了也一直是半圆收口 */
+        border-radius: 999px;
         background: transparent;
         color: var(--muted);
         font-family: var(--font-sans);

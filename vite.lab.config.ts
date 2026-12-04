@@ -20,6 +20,7 @@ export default defineConfig({
         manta: fileURLToPath(new URL("./lab/mode-switch/manta-render.html", import.meta.url)),
         showcase: fileURLToPath(new URL("./lab/mode-switch/showcase.html", import.meta.url)),
         names: fileURLToPath(new URL("./lab/mode-switch/names.html", import.meta.url)),
+        tiles: fileURLToPath(new URL("./lab/mode-switch/tiles.html", import.meta.url)),
       },
     },
   },

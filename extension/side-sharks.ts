@@ -19,31 +19,21 @@ import { SHARK_NODES, type Shark, type SharkKind } from "../src/world";
 
 /**
  * 右侧二维码的内容（只有右侧用）。竖着排，一条一项，每项带一行说明文字。
- * 目前是占位文本：扫出来就是这行字，不会指向任何失联的网址。
- * 等 B 站合集 / 小红书主页建好，把 text 换成链接、发一次更新即可。
- */
-/**
+ * 三条指向 B 站视频、小红书主页和爱发电主页。用主页而不是单条笔记，
+ * 因为小红书笔记的分享链接带会过期的 xsec_token。
+ *
  * 注意：二维码内容只能放 ASCII。`qrcode-generator` 默认的 stringToBytes 只取
  * 每个字符的低 8 位，中文会被截成乱码；说明文字走 canvas 绘制，不受这个限制。
  */
-/**
- * 一键开关：上架版只放第一块（占位码），其余的等更新时把这里改成 true。
- * 打开后按 QR_ITEMS 的顺序全部竖排出来，排版和编号都会自动重算。
- */
-const QR_ALL_READY = false;
-
 const QR_ITEMS: { text: string; caption: string }[] = [
-  // 上架版这块是纯测试码：扫出来就是项目名，不指向任何网址。
-  // 真链接出来以后，把这一条的 text / caption 换成 B 站合集，再把下面两项放出来。
-  { text: "ASCII Ocean Home", caption: "测试码" },
-  // 下面两项先写好不画：等小红书 / 打赏开通，改 text 再把 QR_ALL_READY 打开。
-  { text: "ASCII Ocean Home - xiaohongshu (coming soon)", caption: "小红书" },
-  { text: "ASCII Ocean Home - tip jar (coming soon)", caption: "打赏" },
+  { text: "https://www.bilibili.com/video/BV1dxk4ztE9m/", caption: "哔哩哔哩" },
+  { text: "https://www.xiaohongshu.com/user/profile/63c572ab0000000026010bdc", caption: "小红书" },
+  { text: "https://afdian.com/a/M-65535", caption: "请作者喝咖啡" },
 ];
 
 /** 当前实际画出来的那几块。 */
 function activeQrItems() {
-  return QR_ALL_READY ? QR_ITEMS : QR_ITEMS.slice(0, 1);
+  return QR_ITEMS;
 }
 
 /** 左侧彩蛋轮换的物种。蝠鲼 / 鳐的翼展比同体长的鲨鱼宽得多，buildShark 会按 EGG_WIDTH 缩短它。 */
@@ -200,7 +190,39 @@ interface QrGeo {
   top: number;
   capH: number;
   caption: string;
+  /** 第四块：不是二维码，是「回到鲨鱼」的像素块。点它收起二维码，不放大。 */
+  ret?: boolean;
 }
+
+/** 第四块「回到鲨鱼」的边长 = 二维码模块数的这个倍数（约码边长的一半）。 */
+const RET_CELLS = 20;
+
+/** 码外留白（单位：模块）。4 是二维码规范值，但浅色主题里面板和页面同色、看不见，
+ *  留白全算进「码到说明文字」的视觉间距；页面本身就是白的，收到 2 格够扫，版面也紧凑。 */
+const QR_PAD = 1;
+
+/**
+ * 第四块上的图案：15×15 的像素圆环，和二维码模块同一个墨色。
+ * 9×9 的实心点在大屏幕上块头太粗，换成细一档的环：环宽一格，台阶更密。
+ * 15 格在 1366 那档刚好能铺满 20px 的小方块（13 格会缩到 13px，显得小）。
+ */
+const RET_PATTERN = [
+  ".....#####.....",
+  "...#########...",
+  "..####...####..",
+  ".###.......###.",
+  ".##.........##.",
+  "###.........###",
+  "##...........##",
+  "##...........##",
+  "##...........##",
+  "###.........###",
+  ".##.........##.",
+  ".###.......###.",
+  "..####...####..",
+  "...#########...",
+  ".....#####.....",
+];
 
 interface Built {
   targets: Target[];
@@ -276,31 +298,73 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
     { t0: 0, delay: 260, done: false, offset: -1, last: 0, exit: false },
   ];
   let entranceStarted = false;
-  let LW = 1;
+  /** 两侧画布的绘制宽度（CSS 像素 × zoom）。二维码展开时右侧那一列会变宽。 */
+  const colW = [1, 1];
   let LH = 1;
+  /** 二维码展开时卡片左移的距离（CSS 像素），同时写进 `--qr-shift` 供 CSS 用。 */
+  let shift = 0;
+  /** 卡片滑动时长（ms），按位移算，同时写进 `--qr-slide-ms`。 */
+  let slideMs = 520;
 
-  const margin = () => Math.max(0, (window.innerWidth - 1180) / 2);
+  // 用 clientWidth 而不是 innerWidth：滚动条占掉的那 15px 也要算进去，
+  // 否则卡片左移后贴边距离会比预期小、右侧列又比实际空间宽。
+  const margin = () => Math.max(0, (document.documentElement.clientWidth - 1180) / 2);
+
+  /**
+   * 二维码展开时卡片往左让出多少：一直贴到左边 12px，右侧有多少空间就用多少。
+   * 码的大小另受窗口高度限制（列再宽，格子数也上不去），所以不会无限变大。
+   */
+  function focusShift(): number {
+    const m = margin();
+    if (m < 80) return 0;
+    return Math.round(Math.max(0, m - 12));
+  }
 
   /** 按当前物种重建一侧的鲨鱼（入场、换物种、窗口变化都走这里）。 */
   function buildShark(i: number) {
     const spec = specs[i];
-    const x = i === 0 ? LW * spec.lane : LW * (1 - spec.lane);
+    const x = i === 0 ? colW[0] * spec.lane : colW[1] * (1 - spec.lane);
     // 宽度上限按物种自己的比例算：蝠鲼按普通鲨鱼的体长画会横向撑爆侧栏
-    const maxLen = Math.floor(((LW - 10) / (EGG_WIDTH[kinds[i]] ?? 0.33)) * 0.92);
+    const maxLen = Math.floor(((colW[i] - 10) / (EGG_WIDTH[kinds[i]] ?? 0.33)) * 0.92);
     const length = Math.max(60, Math.min(Math.round(LH * spec.size), maxLen));
     sharks[i] = [standingShark({ ...spec, kind: kinds[i] }, i + 1, x, length, LH * spec.center)];
     baseNodes[i] = Float32Array.from(sharks[i][0].nodes);
   }
 
-  function layout() {
+  /**
+   * 重算两侧画布。`anchor` 表示这次是「展开 / 收起二维码」引起的列宽变化，
+   * 要给鲨鱼补一个衰减偏移，把瞬移抹平；窗口缩放引起的重排不需要。
+   */
+  function layout(anchor = false) {
     const w = window.innerWidth;
     const h = window.innerHeight;
     const m = Math.floor(margin());
+    const focused = document.body.classList.contains("qr-focus");
+    shift = focused ? focusShift() : 0;
+    document.documentElement.style.setProperty("--qr-shift", `${shift}px`);
+    // 滑动时长按距离给：挪得越远走得越久，短距离也不会拖沓
+    slideMs = Math.round(Math.min(760, Math.max(460, Math.abs(shift) * 1.2 + 300)));
+    document.documentElement.style.setProperty("--qr-slide-ms", `${slideMs}ms`);
     dpr = Math.min(2, BASE_DPR);
     const zoom = Math.min(4, Math.max(0.25, (window.devicePixelRatio || 1) / BASE_DPR));
-    LW = m * zoom;
+    const widths = [m, m + shift];
     LH = h * zoom;
-    const wide = m >= 88 && w >= 1100;
+    // 门槛按 clientWidth 折算：原来按 innerWidth 的 88，减掉滚动条约等于 80
+    const wide = m >= 80 && w >= 1100;
+
+    if (anchor) {
+      // 列宽一变，鲨鱼的页面位置就跳 delta × lane；先在画布上补回这段位移再归零，
+      // 看起来是跟着卡片一起滑过去。用 WAAPI，不在元素上留内联样式。
+      const delta = widths[1] * zoom - colW[1];
+      if (delta) {
+        canvases[1].animate(
+          [{ transform: `translateX(${delta * specs[1].lane}px)` }, { transform: "translateX(0)" }],
+          { duration: slideMs, easing: "cubic-bezier(.45, .05, .2, 1.12)" },
+        );
+      }
+    }
+    colW[0] = widths[0] * zoom;
+    colW[1] = widths[1] * zoom;
 
     canvases.forEach((canvas, i) => {
       const qrCanvas = qrCanvases[i];
@@ -310,11 +374,11 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
       qrCanvas.style.display = wide && sides[i].mode === "qr" ? "block" : "none";
       if (!wide) return;
 
-      canvas.style.width = `${m}px`;
+      canvas.style.width = `${widths[i]}px`;
       canvas.style.height = `${h}px`;
-      canvas.width = Math.round(LW * dpr);
+      canvas.width = Math.round(colW[i] * dpr);
       canvas.height = Math.round(LH * dpr);
-      qrCanvas.style.width = `${m}px`;
+      qrCanvas.style.width = `${widths[i]}px`;
       qrCanvas.style.height = `${h}px`;
       qrCanvas.width = canvas.width;
       qrCanvas.height = canvas.height;
@@ -322,7 +386,7 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
       if (ctx) ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
       buildShark(i);
-      renderers[i].resize(LW, LH, dpr, SIDE_CELL);
+      renderers[i].resize(colW[i], LH, dpr, SIDE_CELL);
     });
 
     // 二维码那一侧重画：已经成型就直接画最终态
@@ -511,13 +575,17 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
     const pad = 14;
     const gap = 18;
     const capH = Math.round(Math.min(24, Math.max(16, LH * 0.024)));
-    const maxItemH = (LH - pad * 2 - gap * (count - 1)) / count;
-    const cell = Math.max(1, Math.floor(Math.min((LW - 24) / (n + 8), (maxItemH - capH) / (n + 8))));
-    const side = cell * (n + 8);
-    const totalH = count * (side + capH) + gap * (count - 1);
+    // 第四块（回到鲨鱼）也要占一行的位置，算 cell 时一起解：
+    // 竖直方向 = count 个「码 + 说明」 + count 条间隔 + 一块像素块 + 它的说明
+    const rows = count * (n + QR_PAD * 2) + RET_CELLS;
+    const availH = LH - pad * 2 - (count + 1) * capH - gap * count;
+    const cell = Math.max(1, Math.floor(Math.min((colW[1] - 24) / (n + QR_PAD * 2), availH / rows)));
+    const side = cell * (n + QR_PAD * 2);
+    const retSide = cell * RET_CELLS;
+    const totalH = count * (side + capH) + gap * count + retSide + capH;
     const top0 = Math.round((LH - totalH) / 2);
-    const left = Math.round((LW - side) / 2);
-    return mats.map((_, k) => ({
+    const left = Math.round((colW[1] - side) / 2);
+    const geos: QrGeo[] = mats.map((_, k) => ({
       cell,
       side,
       left,
@@ -525,6 +593,16 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
       capH,
       caption: activeQrItems()[k]?.caption ?? "",
     }));
+    geos.push({
+      cell,
+      side: retSide,
+      left: Math.round((colW[1] - retSide) / 2),
+      top: top0 + count * (side + capH + gap),
+      capH,
+      caption: "点击回到鲨鱼",
+      ret: true,
+    });
+    return geos;
   }
 
   function sampleCells(i: number): Cell[] {
@@ -539,7 +617,7 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
     const ch = renderers[i].cellHeight;
     const cells: Cell[] = [];
     for (let y = 0; y < LH; y += ch) {
-      for (let x = 0; x < LW; x += cw) {
+      for (let x = 0; x < colW[i]; x += cw) {
         const px0 = Math.round(x * dpr);
         const py0 = Math.round(y * dpr);
         const pw = Math.round(cw * dpr);
@@ -601,8 +679,8 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
           used.add(`${src.x},${src.y}`);
           targets.push({
             src,
-            x: geo.left + (mx + inset + 4) * geo.cell,
-            y: geo.top + (my + inset + 4) * geo.cell,
+            x: geo.left + (mx + inset + QR_PAD) * geo.cell,
+            y: geo.top + (my + inset + QR_PAD) * geo.cell,
             s: geo.cell,
             delay: 0.07 + STAGGER * ((rIdx + Math.random() * 0.4) / rowList.length),
           });
@@ -639,6 +717,16 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
   }
 
   /**
+   * 设置页正文用的字体栈。页面 body 走的是 `--font-serif`（中文默认 Noto Serif SC → 宋体），
+   * 说明文字要和旁边的链接、正文一致，所以读这条而不是无衬线那条。
+   */
+  function pageFont(): string {
+    const v = getComputedStyle(document.documentElement).getPropertyValue("--font-serif").trim();
+    return v ||
+      '"ASCII Serif", "ASCII Serif Fallback", "Noto Serif SC", "Songti SC", SimSun, Georgia, serif';
+  }
+
+  /**
    * 二维码白底的颜色。浅色主题下直接用页面底色，这样整块底和页面融在一起、
    * 不会在二维码外面显出一个白方块；暗色主题仍然用白底，否则扫不出来。
    */
@@ -649,12 +737,32 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
     return bg;
   }
 
+  /** 第四块上的像素箭头。unit 取整数，保证每个像素块一样大、边缘不发虚。 */
+  function drawReturnTile(ctx: CanvasRenderingContext2D, g: QrGeo, color: string, alpha: number) {
+    if (!g.ret || alpha <= 0) return;
+    // 环比实心点多占一点宽度（九成），否则大尺寸下环外面空一圈；格子取整数，边缘才不会发虚
+    const unit = Math.max(1, Math.round((g.side * 0.9) / RET_PATTERN.length));
+    const size = unit * RET_PATTERN.length;
+    const ox = Math.round(g.left + (g.side - size) / 2);
+    const oy = Math.round(g.top + (g.side - size) / 2);
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = color;
+    for (let y = 0; y < RET_PATTERN.length; y++) {
+      const row = RET_PATTERN[y];
+      for (let x = 0; x < row.length; x++) {
+        if (row[x] === "#") ctx.fillRect(ox + x * unit, oy + y * unit, unit, unit);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawSide(i: number) {
     const s = sides[i];
     const ctx = ctxs[i];
     const b = s.built;
     if (!ctx || !b) return;
-    ctx.clearRect(0, 0, LW, LH);
+    ctx.clearRect(0, 0, colW[1], LH);
     const sea = canvases[i];
     const tileColor = titleColor(s);
     const p0 = s.m;
@@ -667,6 +775,9 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
       for (const g of b.geos) ctx.fillRect(g.left, g.top, g.side, g.side);
       ctx.globalAlpha = 1;
     }
+    // 第四块的箭头比二维码晚一点出现，跟着白底一起亮起来
+    const ret = b.geos.find((g) => g.ret);
+    if (ret) drawReturnTile(ctx, ret, tileColor, smooth(0.45, 0.85, p0));
 
     for (const t of b.targets) {
       const p = clamp01((p0 - t.delay) / (1 - STAGGER));
@@ -693,7 +804,7 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
       }
     }
 
-    const cxq = LW / 2;
+    const cxq = colW[1] / 2;
     const cyq = LH / 2;
     for (const f of b.fade) {
       const p = clamp01((p0 - f.delay) / (1 - STAGGER));
@@ -715,7 +826,7 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
     const geos = qrGeometries();
     const mats = qrModules();
     const maxN = Math.max(...mats.map((m) => m.length));
-    ctx.clearRect(0, 0, LW, LH);
+    ctx.clearRect(0, 0, colW[1], LH);
     ctx.fillStyle = qrPanelColor();
     for (const g of geos) ctx.fillRect(g.left, g.top, g.side, g.side);
     ctx.fillStyle = titleColor(s);
@@ -729,8 +840,8 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
       const g = geos[gi];
       if (!g) return;
       const inset = (maxN - rows.length) / 2;
-      const ox = g.left + (inset + 4) * g.cell;
-      const oy = g.top + (inset + 4) * g.cell;
+      const ox = g.left + (inset + QR_PAD) * g.cell;
+      const oy = g.top + (inset + QR_PAD) * g.cell;
       const c = g.cell;
       for (let y = 0; y < rows.length; y++) {
         const row = rows[y];
@@ -752,15 +863,20 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
     });
     ctx.restore();
 
-    // 每块码下面一行说明
+    const ret = geos.find((g) => g.ret);
+    if (ret) drawReturnTile(ctx, ret, titleColor(s), 1);
+
+    // 每块码下面一行说明：字体跟设置页正文一致（走 --font-serif，含中文字体顺序）。
+    // 贴着上面那块码放——离得太远就分不清它标的是上面还是下面那个码了。
+    const fontPx = Math.max(10, Math.round(b.cell * 1.25));
     ctx.save();
-    ctx.font = `${Math.max(10, Math.round(b.cell * 1.25))}px system-ui, "Microsoft YaHei", sans-serif`;
+    ctx.font = `${fontPx}px ${pageFont()}`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.globalAlpha = 0.7;
     ctx.fillStyle = titleColor(s);
     for (const g of geos) {
-      ctx.fillText(g.caption, g.left + g.side / 2, g.top + g.side + g.capH / 2);
+      ctx.fillText(g.caption, g.left + g.side / 2, g.top + g.side + 4 + fontPx / 2);
     }
     ctx.restore();
   }
@@ -825,8 +941,10 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
     qrCanvases[i].classList.remove("is-on");
     qrCanvases[i].classList.remove("is-solid");
     qrCanvases[i].style.display = "none";
-    ctxs[i]?.clearRect(0, 0, LW, LH);
+    ctxs[i]?.clearRect(0, 0, colW[1], LH);
+    if (i === 1) document.body.classList.remove("qr-focus");
     sharkCanvas.style.display = "block";
+    if (i === 1) layout(true);
     renderers[i].renderSharks(sharks[i], clock);
     updateAria(i);
     start();
@@ -836,7 +954,15 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
   function beginMorph(i: number) {
     const s = sides[i];
     if (s.mode === "qr" || s.busy) return;
+    // 还在往里游的时候不响应：那会儿点下去会把鱼直接拽到位再变形，很突兀
+    const e = entrance[i];
+    if (!e.done || e.offset > 0 || e.exit) return;
     finishEntrance();
+    if (i === 1) {
+      // 卡片和左侧鲨鱼左移（CSS 过渡），右侧这一列同时变宽（layout 立即重排）
+      document.body.classList.add("qr-focus");
+      layout(true);
+    }
     s.busy = true;
     animateSwim(i, 0, STRAIGHTEN_MS, () => {
       window.setTimeout(() => {
@@ -877,6 +1003,155 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
     });
   }
 
+  /**
+   * 点开其中一块码：单独浮到屏幕中央放大，再点一次收回。
+   *
+   * 侧边留白在 1366–1600 这类笔记本宽度只有 90–200px，三块码挤在一起每块不到
+   * 30px，扫不出来。放大显示按视口的 62% 算，模块取整数像素，任何时候都够扫。
+   * 白底黑模块是写死的，不跟主题走——对比度是能不能扫出来的前提。
+   */
+  function qrZoomOverlay() {
+    const wrap = document.createElement("div");
+    wrap.className = "side-qr-zoom";
+    wrap.hidden = true;
+    const canvas = document.createElement("canvas");
+    const caption = document.createElement("span");
+    caption.className = "side-qr-zoom-cap";
+    // 毛玻璃放独立一层，动画期间只淡它，不跟着画布一起每帧重绘
+    const scrim = document.createElement("div");
+    scrim.className = "side-qr-zoom-scrim";
+    wrap.append(scrim, canvas, caption);
+    document.body.append(wrap);
+
+    /** 打开时那一小块码在屏幕上的位置，收回时飞回这里。 */
+    let src = { x: 0, y: 0, w: 0, h: 0 };
+    let isOpen = false;
+    const animated = () => !reduced.matches;
+
+    /** 从最终位置（居中）到源位置的位移与缩放，反着写就是「从侧边飞出来」。 */
+    const flight = (box: DOMRect) => {
+      const dx = src.x + src.w / 2 - (box.left + box.width / 2);
+      const dy = src.y + src.h / 2 - (box.top + box.height / 2);
+      const k = box.width ? Math.max(0.05, src.w / box.width) : 0.1;
+      return `translate(${dx}px, ${dy}px) scale(${k})`;
+    };
+
+    const close = () => {
+      if (!isOpen) return;
+      isOpen = false;
+      const finish = () => {
+        // 收回途中又点开同一块时，别把新打开的那层藏掉
+        if (isOpen) return;
+        wrap.hidden = true;
+        start();
+      };
+      if (!animated()) {
+        finish();
+        return;
+      }
+      canvas
+        .animate(
+          [{ transform: "none", opacity: 1 }, { transform: flight(canvas.getBoundingClientRect()), opacity: 0.45 }],
+          { duration: 360, easing: "cubic-bezier(.45, .05, .35, 1)", fill: "forwards" },
+        )
+        .finished.then(finish, finish);
+      caption.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 180, fill: "forwards" });
+
+    };
+    wrap.addEventListener("click", close);
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && isOpen) close();
+    });
+
+    return (index: number, source: { x: number; y: number; w: number; h: number }) => {
+      const rows = qrModules()[index];
+      if (!rows?.length) return;
+      const n = rows.length;
+      const quiet = 4;
+      const total = n + quiet * 2;
+      const ratio = Math.min(2, window.devicePixelRatio || 1);
+      const box = Math.min(380, Math.min(window.innerWidth, window.innerHeight) * 0.62);
+      const cell = Math.max(2, Math.floor((box * ratio) / total));
+      const px = cell * total;
+      canvas.width = px;
+      canvas.height = px;
+      canvas.style.width = `${Math.round(px / ratio)}px`;
+      canvas.style.height = `${Math.round(px / ratio)}px`;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, px, px);
+      ctx.fillStyle = "#0b0d10";
+      for (let y = 0; y < n; y++) {
+        for (let x = 0; x < n; x++) {
+          if (!rows[y][x]) continue;
+          ctx.fillRect((x + quiet) * cell, (y + quiet) * cell, cell, cell);
+        }
+      }
+      caption.textContent = activeQrItems()[index]?.caption ?? "";
+      // 底下那条鲨鱼还在游的话，每帧都在改背景，放大动画会跟着掉帧；
+      // 浮层盖住整页，停掉也看不出来。
+      stop();
+      wrap.classList.remove("is-settled");
+      wrap.hidden = false;
+      isOpen = true;
+      src = source;
+      // 上一次收回留下的 forwards 填充要先清掉，否则新的一次打开会停在上次的终态
+      for (const el of [wrap, scrim, canvas, caption]) el.getAnimations().forEach((a) => a.cancel());
+      if (!animated()) {
+        // 减少动态效果：不飞了，直接落定并补上阴影
+        wrap.classList.add("is-settled");
+        return;
+      }
+      // 起飞要「推」出来，不要「弹」出来：离得远、起步慢、中段才加速，落位前再缓下来，
+      // 380ms 加急停（ease-out）看着是硬拽到中间，拉长到 560ms 用近似 ease-in-out 才顺。
+      canvas.animate(
+        [{ transform: flight(canvas.getBoundingClientRect()) }, { transform: "none" }],
+        // backwards：动画真正开始前的那一两帧先按起点摆好，否则会先在屏幕中央闪一下
+        { duration: 520, easing: "cubic-bezier(.28, .08, .2, 1)", fill: "backwards" },
+      ).finished.then(() => {
+        if (isOpen) wrap.classList.add("is-settled");
+      }, () => {});
+      caption.animate(
+        [
+          { opacity: 0, transform: "translateY(8px)" },
+          { opacity: 1, transform: "none" },
+        ],
+        { duration: 320, delay: 240, easing: "ease-out", fill: "backwards" },
+      );
+      // 遮罩是静态的：它一旦参与动画，某些机器会连背景一起逐帧重算
+    };
+  }
+
+  /** 侧栏上某一块码在屏幕上的位置（CSS 像素），放大和收回的起终点都用它。 */
+  function qrGeoRect(geo: QrGeo): { x: number; y: number; w: number; h: number } {
+    const rect = qrCanvases[1].getBoundingClientRect();
+    const kx = rect.width / colW[1];
+    const ky = rect.height / LH;
+    return {
+      x: rect.left + geo.left * kx,
+      y: rect.top + geo.top * ky,
+      w: geo.side * kx,
+      h: geo.side * ky,
+    };
+  }
+
+  /** 点到哪一块就把哪一块放大；点在空白处则走原来的收起逻辑。 */
+  function qrIndexAt(canvas: HTMLCanvasElement, event: MouseEvent): number | null {
+    const built = sides[1].built;
+    if (!built) return null;
+    const rect = canvas.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    // 画布 CSS 宽度是 widths[i]，绘制坐标是 colW[1]（可能带 zoom 倍率），按比例换算
+    const x = ((event.clientX - rect.left) / rect.width) * colW[1];
+    const y = ((event.clientY - rect.top) / rect.height) * LH;
+    for (let k = 0; k < built.geos.length; k++) {
+      const g = built.geos[k];
+      if (x >= g.left && x <= g.left + g.side && y >= g.top && y <= g.top + g.side) return k;
+    }
+    return null;
+  }
+
   function toggleQr(i: number) {
     const s = sides[i];
     if (s.busy || s.colorRaf) return;
@@ -892,7 +1167,7 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
   function cycleEgg(i: number) {
     if (i !== 0 || eggBusy) return;
     const e = entrance[i];
-    if (!sharks[i][0] || e.exit || e.offset > 0) return;
+    if (!sharks[i][0] || e.exit || e.offset > 0 || !e.done) return;
     const next = () => {
       const at = EGG_KINDS.indexOf(kinds[i]);
       kinds[i] = EGG_KINDS[(at + 1) % EGG_KINDS.length];
@@ -929,11 +1204,31 @@ export function mountSideSharks(left: HTMLCanvasElement, right: HTMLCanvasElemen
     }
   }
 
+  const zoomQr = qrZoomOverlay();
+
   const bindSide = (canvas: HTMLCanvasElement, i: number) => {
     canvas.removeAttribute("aria-hidden");
     updateAria(i);
     const act = () => (i === 0 ? cycleEgg(i) : toggleQr(i));
-    canvas.addEventListener("click", act);
+    canvas.addEventListener("click", (event) => {
+      // 二维码已经成型时，点到哪一块就把那一块放大；点空白仍走收起
+      if (i === 1 && sides[1].mode === "qr" && sides[1].dir === 0) {
+        const hit = qrIndexAt(canvas, event);
+        if (hit !== null) {
+          const geo = sides[1].built?.geos[hit];
+          // 第四块是「回到鲨鱼」，不放大
+          if (geo?.ret) {
+            backToShark(1);
+            return;
+          }
+          if (geo) {
+            zoomQr(hit, qrGeoRect(geo));
+            return;
+          }
+        }
+      }
+      act();
+    });
     canvas.addEventListener("keydown", (event) => {
       if (event.key !== "Enter" && event.key !== " ") return;
       event.preventDefault();

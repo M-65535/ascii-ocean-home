@@ -54,7 +54,10 @@
   display: flex;
   align-items: center;
   max-width: var(--engine-w, 96px);
-  overflow: hidden;
+  /* 引擎键用负边距把文字对齐输入框，胶囊左半边因此伸出 wrap 10px；
+     hidden 会把它切成「左方右圆」，改成 clip 并把裁切线外扩 12px。 */
+  overflow: clip;
+  overflow-clip-margin: 12px;
   transition:
     max-width 340ms cubic-bezier(0.22, 0.61, 0.36, 1),
     opacity 160ms ease 200ms;
@@ -63,6 +66,8 @@
   max-width: 0;
   opacity: 0;
   pointer-events: none;
+  /* 收窄到 0 时要真的剪干净，不能留 clip 那 12px 的外扩 */
+  overflow: hidden;
   transition:
     max-width 340ms cubic-bezier(0.22, 0.61, 0.36, 1),
     opacity 120ms ease;
@@ -71,12 +76,14 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
+  /* 26×26 才是正圆；24 宽的胶囊在 26 高下会被挤成椭圆 */
+  width: 26px;
   height: 26px;
   margin-left: 2px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 7px;
+  /* 和旁边的 AI search 胶囊同一套收口，悬停底色才是圆的 */
+  border-radius: 999px;
   background: transparent;
   color: var(--muted);
   cursor: pointer;

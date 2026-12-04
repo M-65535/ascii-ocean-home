@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASCII Ocean Home</title>
+    <meta http-equiv="refresh" content="0; url=privacy.html" />
+    <style>
+      :root {
+        --paper: #f7f8fa;
+        --ink: #24221f;
+        --muted: #6b6f76;
+        --accent: #2f63d0;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --paper: #0e1218;
+          --ink: #e8ecf2;
+          --muted: #98a0ad;
+          --accent: #7aa2ff;
+        }
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: var(--paper);
+        color: var(--ink);
+        font: 15px/1.7 -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <p><a href="privacy.html">隐私政策 / Privacy Policy</a></p>
+      <p class="muted">
+        <a href="https://github.com/M-65535/ascii-ocean-home">GitHub</a>
+        ·
+        <a href="https://microsoftedge.microsoft.com/addons/detail/0RDCK9S67DJW">Edge 加载项</a>
+      </p>
+    </main>
+  </body>
+</html>

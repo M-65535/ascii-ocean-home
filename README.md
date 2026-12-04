@@ -214,9 +214,15 @@ index.html + demo.ts  仅 npm run dev 用的演示页
 巨型阶段少见（受体积预算限制）；鱿鱼和水母是漂游生物，暂不在首页出场；AI 帮搜给的是搜索关键词和推荐站点，不是成段答案；天气卡的城市名固定英文。
 </details>
 
+## 赞助
+
+扩展免费、开源，赞助不解锁任何功能，也不会改变使用体验。觉得有用的话可以在这里请我喝杯咖啡：
+
+<https://afdian.com/a/M-65535>
+
 ## 致谢与许可
 
-海洋与字符渲染引擎来自 [ascii-sharks](https://github.com/stackedlol/ascii-sharks)（MIT，© 2026 drewdi）。本项目在它的基础上做了新标签页、设置页、天气、AI 帮搜与明暗开关，并把鱼扩到 13 种、加上从幼体到巨型（mega）的成长阶段。二维码由 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）本地生成。随包字体采用 SIL Open Font License 1.1，逐份授权见 [`NOTICE.txt`](extension/public/NOTICE.txt)。
+海洋与字符渲染引擎来自 [ascii-sharks](https://github.com/stackedlol/ascii-sharks)（MIT，© 2026 drewdi）。本项目在它的基础上做了新标签页、设置页、天气、AI 帮搜与明暗开关，并把鱼扩到 11 种、加上从幼体到巨型（mega）的成长阶段。二维码由 [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator)（MIT）本地生成。随包字体采用 SIL Open Font License 1.1，逐份授权见 [`NOTICE.txt`](extension/public/NOTICE.txt)。
 
 Copyright (c) 2026 M-65535 · 代码以 MIT 许可发布，见 [LICENSE](LICENSE)。
 

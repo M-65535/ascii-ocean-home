@@ -214,12 +214,6 @@ In `localStorage` on this browser profile, so it does not move with you. Setting
 Megas are uncommon because they take a large share of the volume budget; squid and jellyfish are drifters and do not appear on the new tab; AI search returns keywords and suggested sites rather than prose answers; the weather card keeps city names in English.
 </details>
 
-## Support
-
-The extension is free and open source. Donations unlock nothing and change nothing about the app. If it is useful to you, you can buy me a coffee here:
-
-<https://afdian.com/a/M-65535>
-
 ## Credits and license
 
 The ocean and character-rendering engine comes from [ascii-sharks](https://github.com/stackedlol/ascii-sharks) (MIT, © 2026 drewdi). This project adds the new tab page, settings, weather, AI search and the day/night switch on top, and expands the cast to 11 species with growth stages from juvenile to mega. QR codes are generated locally with [qrcode-generator](https://github.com/kazuhikoarase/qrcode-generator) (MIT). Bundled fonts use the SIL Open Font License 1.1; the per-font texts are in [`NOTICE.txt`](extension/public/NOTICE.txt).

@@ -33,6 +33,11 @@ const EN: Record<string, string> = {
   "设为「跟随系统」时，首页右下角按钮可以临时切换明暗，但主题设置仍保持自动； 设为浅色/暗色后，按钮由这里固定。":
     "With System, the bottom-right button on the new tab switches light/dark temporarily while this setting stays on auto. With Light or Dark, that button is fixed here.",
   "色系": "Palette",
+  "快捷入口图标配色": "Quick link icon colour",
+  "保留品牌原色": "Keep brand colours",
+  "统一跟随主题色": "Match the accent colour",
+  "单色图标一直跟随主题色；这一项决定彩色图标（GitHub、小红书这类）是否也向主题色靠。":
+    "Monochrome icons always follow the accent colour; this controls whether colour icons (GitHub, Xiaohongshu and others) are pulled towards it too.",
   "蓝": "Blue",
   "青": "Teal",
   "紫": "Violet",

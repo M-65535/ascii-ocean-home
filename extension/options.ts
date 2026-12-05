@@ -64,6 +64,7 @@ const weatherCity = $<HTMLInputElement>("weather-city");
 const weatherLang = $<HTMLSelectElement>("weather-lang");
 const showWeather = $<HTMLInputElement>("show-weather");
 const showThemeToggle = $<HTMLInputElement>("show-theme-toggle");
+const iconTint = $<HTMLSelectElement>("icon-tint");
 const showAiSearch = $<HTMLInputElement>("show-ai-search");
 const imageSogou = $<HTMLInputElement>("image-sogou");
 const imageYandex = $<HTMLInputElement>("image-yandex");
@@ -427,6 +428,7 @@ function populate(s: SharkSettings) {
   weatherLang.value = s.weatherLang;
   showWeather.checked = s.showWeather;
   showThemeToggle.checked = s.showThemeToggle;
+  iconTint.value = s.iconTint;
   showAiSearch.checked = s.showAiSearch;
   imageSogou.checked = s.imageSogou;
   imageYandex.checked = s.imageYandex;
@@ -486,6 +488,7 @@ function readForm(): SharkSettings {
     // 同意只在首页卡片上给出；在设置页保存不该替用户点同意。
     weatherConsent: loadSettings().weatherConsent,
     showThemeToggle: showThemeToggle.checked,
+    iconTint: iconTint.value === "accent" ? "accent" : "native",
     showAiSearch: showAiSearch.checked,
     imageSogou: imageSogou.checked,
     imageYandex: imageYandex.checked,

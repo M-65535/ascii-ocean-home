@@ -2030,6 +2030,40 @@ function isMonochromeIcon(ctx: CanvasRenderingContext2D, size: number): boolean 
  *
  * 绘制尺寸不超过源图：从 32px 源图放大到 64 只会更糊。
  */
+/**
+ * 双色调 + 亮度归一化。
+ *
+ * 只做双色调还不够：「透明底 + 深色字形」的图标平均亮度低，「满幅彩底 + 白色图形」
+ * 的图标平均亮度高，并排时后者明显更亮。所以先量出这个图标的平均亮度，
+ * 再把整张图平移，让每个图标的平均亮度都落在 0.5，对比度按 gain 保留。
+ */
+function applyDuotone(ctx: CanvasRenderingContext2D, hue: number) {
+  const { width, height } = ctx.canvas;
+  const img = ctx.getImageData(0, 0, width, height);
+  const px = img.data;
+
+  let sum = 0;
+  let count = 0;
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] < 8) continue;
+    sum += (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
+    count += 1;
+  }
+  const mean = count ? sum / count : 0.5;
+  const gain = 1.35;
+
+  for (let i = 0; i < px.length; i += 4) {
+    if (px[i + 3] < 8) continue;
+    const lum = (0.2126 * px[i] + 0.7152 * px[i + 1] + 0.0722 * px[i + 2]) / 255;
+    const l = Math.min(0.86, Math.max(0.18, 0.5 + (lum - mean) * gain));
+    const [r, g, b] = hslToRgb(hue, 0.62, l);
+    px[i] = r;
+    px[i + 1] = g;
+    px[i + 2] = b;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 function tintIcon(img: HTMLImageElement): { src: string; hue: number } | null {
   const canvas = document.createElement("canvas");
   canvas.width = ICON_SIZE;
@@ -2060,6 +2094,15 @@ function tintIcon(img: HTMLImageElement): { src: string; hue: number } | null {
     }
   } else {
     draw("saturate(0.85)");
+    if (settingsNow.iconTint === "accent") {
+      // 可选：把品牌色统一成强调色。用 color 混合只替换色相、保留原图明暗，
+      // 盖半透明色会变成一层"膜"，色相其实没动。
+      // 先灰度再把对比拉高，然后统一上主题色：色相只有一个，
+      // 同时把"彩色底 + 白色图形"这类图标的明度差拉开，避免糊成一坨。
+      // 双色调：饱和度固定，只让明度跟着原图走。
+      // 混合模式做不到这一点——明度高的图标看着总是更淡。
+      applyDuotone(ctx, hue);
+    }
   }
   // 顶部高光：给图标一点玻璃/光感（只作用在已有像素上）
   const gloss = ctx.createLinearGradient(0, 0, 0, ICON_SIZE);

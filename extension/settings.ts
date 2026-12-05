@@ -169,6 +169,8 @@ export interface SharkSettings {
   showThemeToggle: boolean;
   /** 搜索框里的「AI search」入口；关闭后整块 AI 帮搜不出现。 */
   showAiSearch: boolean;
+  /** 快捷入口图标：彩色图标是否也向主题色靠。默认保留品牌原色。 */
+  iconTint: "native" | "accent";
   /** 以图搜图：搜狗识图。默认关闭，需用户在设置页同意第三方条款后开启。 */
   imageSogou: boolean;
   /** 以图搜图：Yandex 识图。默认关闭。 */
@@ -301,6 +303,7 @@ export const DEFAULT_SETTINGS: SharkSettings = {
   weatherConsent: false,
   showThemeToggle: true,
   showAiSearch: true,
+  iconTint: "native",
   imageSogou: false,
   imageYandex: false,
   seedFixed: "",
@@ -513,6 +516,7 @@ export function normalizeSettings(raw: unknown): SharkSettings {
       src.showAiSearch === undefined
         ? DEFAULT_SETTINGS.showAiSearch
         : Boolean(src.showAiSearch),
+    iconTint: src.iconTint === "accent" ? "accent" : DEFAULT_SETTINGS.iconTint,
     imageSogou: src.imageSogou === undefined ? DEFAULT_SETTINGS.imageSogou : Boolean(src.imageSogou),
     imageYandex:
       src.imageYandex === undefined ? DEFAULT_SETTINGS.imageYandex : Boolean(src.imageYandex),
